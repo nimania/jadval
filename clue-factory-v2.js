@@ -2,7 +2,7 @@
 'use strict';
 const C=require('./engine-v2-core.js');
 const crypto=require('node:crypto');
-const normClue=s=>String(s??'').normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u064b-\u065f\u0670]/g,'').replace(/[\s\u200c\u200d\p{P}]+/gu,'').trim();
+const normClue=s=>String(s??'').normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/ـ/g,'').replace(/[\u064b-\u065f\u0670]/g,'').replace(/[\s\u200c\u200d\p{P}]+/gu,'').trim();
 const hash=s=>crypto.createHash('sha256').update(s).digest('hex').slice(0,24);
 const idFor=(a,c)=>'clue-v2-'+hash(a+'\0'+normClue(c));
 function plan(rows,report={},options={}){
