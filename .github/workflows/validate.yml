@@ -28,6 +28,7 @@ on:
       - engine-v2-worker.js
       - studio-v2.js
       - studio-v2.html
+      - studio-v2-cloud-adapter.js
       - verified-sample-15.js
       - firebase-config.js
       - cloud-bridge.js
@@ -96,6 +97,8 @@ jobs:
           node --check studio-review-v2.js
           node tests/test_studio_review_v2.cjs
           node --check studio-v2.js
+          node --check studio-v2-cloud-adapter.js
+          node tests/test_studio_v2_cloud_adapter.cjs
           node tests/test_engine_v2_worker.cjs
           node --check tools/experience_v2.cjs
           node tests/test_crossword_experience_v2.cjs
