@@ -69,6 +69,7 @@ assert.deepEqual(firstAcross.cells, [[0, 2], [0, 1], [0, 0]], 'Across answers mu
 const firstDown = slots.find(slot => slot.direction === 'down' && slot.group === 1);
 assert.deepEqual(firstDown.cells, [[0, 2], [1, 2], [2, 2]], 'Down answers must read top to bottom');
 assert.throws(() => Core.extractSlots([[false, true], [false]]), /square matrix/);
+assert.throws(() => Core.extractSlots([[false, 'x'], [false, false]]), /mask cells/);
 
 const maskReport = Core.inspectMask(mask, [approved], { mode: 'approved' });
 assert.equal(maskReport.size, 3);
