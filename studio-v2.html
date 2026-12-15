@@ -59,12 +59,35 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:15px}
 <header><div class="head"><div class="brand">Jadval Studio 2.0<small>استودیوی طراحی و ارزیابی جدول فارسی</small></div><nav><a href="./">بازگشت به کارگاه اصلی</a></nav></div></header>
 <main>
 <section class="hero"><div><h1>از بانک واژگان تا جدول قابل بازبینی</h1><p>بانک را از همین مرورگر یا فایل پشتیبان وارد کن، چند طرح ۱۵×۱۵ بساز، تجربهٔ حلشان را مقایسه کن و پیش‌نویس منتخب را برای بررسی نگه دار.</p></div><span class="pill">محیط محلی · بدون انتشار خودکار</span></section>
+<section class="panel" id="cloudPanel">
+<h2>اتصال به بانک مرکزی</h2>
+<p class="muted">این نسخه از همان بانک خصوصی Firestore کارگاه اصلی استفاده می‌کند. ورود فقط برای حساب Google تأییدشده‌ای مجاز است که دسترسی مدیر دارد. در این نسخه، دریافت بانک فعال است؛ ویرایش، واردسازی و انتشار از این صفحه غیرفعال‌اند.</p>
+<div class="actions">
+<button class="primary" id="cloudLogin" disabled>ورود مدیر با گوگل</button>
+<button id="cloudLogout" disabled>خروج</button>
+<button id="cloudReload" disabled>دریافت آخرین نسخه بانک</button>
+</div>
+<div id="cloudStatus" class="note" role="status">در حال آماده‌سازی اتصال امن به بانک مرکزی…</div>
+<p id="cloudProgress" class="statusline" role="status"></p>
+<div id="cloudPending"></div>
+<div class="actions">
+<button id="cloudBackup">دانلود پشتیبان کامل مرورگر</button>
+<label class="field">بررسی فایل پشتیبان<input id="cloudVerifyBackup" type="file" accept=".json,application/json"></label>
+</div>
+<div id="localBackupStatus" class="note" role="status">پیش از هر تغییر در بانک محلی، پشتیبان کامل بگیر.</div>
+<div hidden>
+<button id="cloudImport" type="button" disabled>واردسازی بانک محلی</button>
+<button id="cloudCheckPublish" type="button">بررسی دسترسی انتشار</button>
+<span id="cloudPublishStatus"></span>
+<span id="cloudPublicStatsStatus"></span>
+</div>
+</section>
 <section class="panel" id="bankPanel">
 <h2>۱. انتخاب بانک واژگان</h2>
-<p class="muted">اول تلاش کن بانک ذخیره‌شده در کارگاه قبلی را بخوانی. اگر بانک روی Google Sheets است، از کارگاه اصلی خروجی JSON بگیر و اینجا انتخاب کن. فایل و پاسخ‌ها به سرور ارسال نمی‌شوند.</p>
+<p class="muted">در حالت عملیاتی، پس از ورود مدیر بانک مرکزی از Firestore دریافت می‌شود. ورود JSON و بانک همین مرورگر فقط برای بررسی محلی است و در این نسخه به‌تنهایی اجازهٔ تولید نمی‌دهد.</p>
 <div class="actions">
-<button class="primary" id="loadLocal">خواندن بانک همین مرورگر</button>
-<label class="field">یا انتخاب فایل JSON<input id="bankFile" type="file" accept=".json,application/json"></label>
+<button id="loadLocal">خواندن بانک محلی (آزمون)</button>
+<label class="field">یا فایل JSON محلی (آزمون)<input id="bankFile" type="file" accept=".json,application/json"></label>
 <button class="danger" id="clearBank" disabled>پاک‌کردن از حافظهٔ این صفحه</button>
 </div>
 <div id="bankStatus" class="note" role="status">هنوز بانکی بارگذاری نشده است. ابتدا بانک محلی را بخوان یا فایل پشتیبان JSON را انتخاب کن.</div>
@@ -136,7 +159,13 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:15px}
 </section>
 </main>
 <footer>Jadval Studio 2.0 · بانک اصلی و سایت عمومی تغییر نمی‌کنند · انتشار فقط پس از بازبینی مستقل</footer>
+<script src="./firebase-config.js"></script>
 <script src="./engine-v2-core.js"></script>
 <script src="./studio-review-v2.js"></script>
 <script src="./studio-v2.js"></script>
+<script src="./cloud-safety.js"></script>
+<script src="./local-backup.js"></script>
+<script src="./metrics.js"></script>
+<script src="./studio-v2-cloud-adapter.js"></script>
+<script src="./cloud-bridge.js"></script>
 </body></html>
