@@ -298,7 +298,9 @@
       candidateAnswerCount: pool.uniqueAnswerCount,
       publishableAnswerCount: pool.entries.filter(entry => entry.publishable).length,
       draftOnly: pool.mode === 'draft',
-      publishable: !shortSlots.length && !missingLengths.length && pool.publishable
+      lengthCoveragePassed: !shortSlots.length && !missingLengths.length,
+      requiresFullSolverAudit: true,
+      publishable: false
     };
   }
 
