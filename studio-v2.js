@@ -115,6 +115,9 @@ function renderSelected(item){
 $('showAnswers').onchange=()=>{if(state.selected!==null)renderSelected(state.report.results[state.selected]);};
 $('generate').onclick=()=>{
  if(!state.rows.length||state.worker)return;
+ if(window.JADVAL_READ_ONLY_STUDIO && (!window.JadvalCloud?.isReady() || state.source!=='بانک مرکزی Firestore')){
+  setStatus('generateStatus','برای تولید در Studio 2.0 باید به بانک مرکزی Firestore با حساب مدیر متصل باشی. ورود فایل محلی یا بانک مرورگر برای تولید این نسخه کافی نیست.','warn');return;
+ }
  const seed=Number($('seed').value);if(!Number.isSafeInteger(seed)||seed<0||seed>4294967295){setStatus('generateStatus','Seed باید عدد صحیح بین صفر و ۴۲۹۴۹۶۷۲۹۵ باشد.','error');return;}
  const options={mode:$('bankMode').value,count:Number($('count').value),seed,
   maxMasks:Number($('maxMasks').value),totalMs:30000,perMaskMs:6000,limitNodes:140000,
@@ -176,4 +179,17 @@ async function refreshDrafts(){
 }
 $('saveDraft').onclick=async()=>{try{await saveDraft();}catch(e){setStatus('generateStatus','ذخیره محلی ناموفق: '+e.message,'error');}};
 refreshDrafts().catch(e=>{$('savedList').textContent='ذخیره محلی در این مرورگر در دسترس نیست: '+e.message;});
+function setBankRows(rows,source='بانک مرکزی Firestore'){
+ if(!Array.isArray(rows))throw Error('ساختار بانک مرکزی معتبر نیست.');
+ state.rows=rows.map(row=>({...row}));state.source=source;resetResults();refreshStats();setBusy(false);
+ setStatus('bankStatus','بانک مرکزی بارگذاری شد: '+fmt(state.rows.length)+' مدخل. تولید فقط از همین نسخهٔ متصل انجام می‌شود.','good');
+ return state.rows.length;
+}
+function clearBankRows(){
+ if(state.worker){state.worker.terminate();state.worker=null;}
+ state.rows=[];state.source='';resetResults();$('bankStats').hidden=true;$('generate').disabled=true;$('clearBank').disabled=true;
+ setStatus('bankStatus','دسترسی به بانک مرکزی بسته شد. برای استفاده دوباره، «دریافت آخرین نسخه» را بزن.','warn');setBusy(false);
+}
+function getBankRows(){return state.rows.map(row=>({...row}));}
+window.JadvalStudioV2=Object.freeze({getBankRows,setBankRows,clearBankRows});
 })();
