@@ -107,7 +107,7 @@ function evaluate(mask,available,maxLen=12){
  return cost;
 }
 function valid(mask,profile='strict'){
- if(!Array.isArray(mask)||![10,15,20].includes(mask.length))return false;
+ if(!Array.isArray(mask)||![7,10,15,20].includes(mask.length))return false;
  const n=mask.length;
  if(mask.some(row=>!Array.isArray(row)||row.length!==n||row.some(v=>typeof v!=='boolean')))return false;
  const black=mask.flat().filter(Boolean).length;
@@ -153,7 +153,7 @@ function build(n,seed,count=8,bank=[],profile='strict'){
   return [...magazine,...fallback]
    .slice(0,count).map(mask=>mask.map(row=>row.slice()));
  }
- if(![10,15,20].includes(n))return [];
+ if(![7,10,15,20].includes(n))return [];
  const frequency=uniqueLengthCounts(bank);
  const maxAvailable=[...frequency.keys()].filter(len=>(frequency.get(len)||0)>=10).sort((a,b)=>b-a)[0]||12;
  const maxLen=Math.min(maxAvailable,12),random=rand(seed),out=[],seen=new Set();
@@ -167,6 +167,17 @@ function build(n,seed,count=8,bank=[],profile='strict'){
   for(const i of selected)for(const [r,c] of pairs[i])mask[r][c]=true;
   return mask;
  };
+ // For 7×7 enumerate all rotationally symmetric six/eight-block masks.
+ // This bounded enumeration avoids unreliable random search on mini grids.
+ if(n===7){
+  const found=[];
+  function visit(chosen,start,left){
+   if(!left){const mask=draw(chosen);if(valid(mask)&&mask.every(row=>row.some(v=>!v))&&mask[0].every((_,c)=>mask.some(row=>!row[c])))found.push({mask,score:evaluate(mask,frequency.size?frequency:null,maxLen),tie:random()});return;}
+   for(let i=start;i<=pairs.length-left;i++)visit([...chosen,i],i+1,left-1);
+  }
+  visit([],0,3);visit([],0,4);
+  return found.sort((a,b)=>a.score-b.score||a.tie-b.tie).slice(0,count).map(x=>x.mask);
+ }
  const attempts=Math.max(5,Math.min(14,count*2)),steps=Math.max(2200,n*160);
  for(let trial=0;trial<attempts;trial++){
   const choices=Array.from({length:pairs.length},(_,i)=>i);

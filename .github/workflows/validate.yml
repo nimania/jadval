@@ -86,6 +86,7 @@ jobs:
           node --check engine-v2-generator.js
           node --check tools/generate_v2.cjs
           node tests/test_engine_v2_generator.cjs
+          node tests/test_thematic_v2.cjs
           node --check clue-factory-v2.js
           node --check tools/clue_factory_v2.cjs
           node tests/test_clue_factory_v2.cjs

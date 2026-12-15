@@ -1,0 +1,17 @@
+const A=require('node:assert/strict'),C=require('../engine-v2-core.js'),G=require('../engine-v2-generator.js'),P=require('../classic-patterns.js'),S=require('../classic-solver-worker.js');
+A.deepEqual(C.topicsFor({category:'كافه',legacy:{topics:['قهوه','كافه']},topics:['خوراک']}),['خوراک','قهوه','کافه'].sort());
+A.deepEqual(C.topicsFor({category:'دسته‌بندی‌نشده'}),[]);
+const mask=['####...','.......','.......','.......','.......','.......','...####'].map(r=>[...r].map(c=>c==='#'));
+A(P.valid(mask));A(P.build(7,123,8).length>0);
+let seed=1993;const alphabet=[...'آابپتثجچحخدذرزژسشصضطظعغفقکگلمنوهی'];
+const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+const grid=mask.map(row=>row.map(b=>b?'':alphabet[Math.floor(rand()*alphabet.length)]));
+const slots=C.extractSlots(mask),rows=slots.map((s,i)=>({id:'fixture-'+i,answer:s.cells.map(([r,c])=>grid[r][c]).join(''),clue:'سرنخ آزمونی '+i,category:'آزمون',topics:i<Math.ceil(slots.length*.7)?['موضوع آزمایشی']:[],difficulty:'medium'}));
+A.equal(new Set(rows.map(r=>r.answer)).size,rows.length);
+const opts={size:7,mode:'draft',topic:'موضوع آزمایشی',minTopicShare:.7,masks:[mask],count:1,totalMs:10000};
+const good=G.generate(rows,opts);A.equal(good.generated,1,JSON.stringify(good.reports));A(good.results[0].topicShare>=.7);A.equal(good.results[0].publishable,false);
+const bad=G.generate(rows,{...opts,minTopicShare:1});A.equal(bad.generated,0);A.equal(bad.reports[0].status,'topic-capacity');
+const raw=rows.map(r=>({...r,topical:false}));A.notEqual(S.solve(mask,raw,{minTopical:1,limitMs:1000}).status,'solved');
+A.throws(()=>G.generate(rows,{size:7,minTopicShare:.7}));
+A.throws(()=>G.generate(rows,{size:9}));
+console.log('Thematic v2: multi-topic legacy tags, 7×7, mandatory quota and draft gates passed (synthetic fixtures).');
