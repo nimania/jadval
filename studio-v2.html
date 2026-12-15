@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jadval Studio 2.0 | استودیوی تولید جدول</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap');
+:root{font-family:Vazirmatn,Tahoma,sans-serif;color:#202b35;background:#f3f5f6;font-size:15px;--ink:#202b35;--muted:#667782;--line:#dce3e7;--blue:#245d79;--green:#287a5a;--amber:#9a671b;--red:#a84b45}
+*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button{cursor:pointer}a{color:var(--blue);text-decoration:none}
+header{background:#fff;border-bottom:1px solid var(--line)}.head{max-width:1180px;margin:auto;padding:16px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{font-size:19px;font-weight:800}.brand small{display:block;color:var(--muted);font-size:12px;font-weight:400}
+main{max-width:1180px;margin:24px auto;padding:0 18px 50px}
+.hero{padding:10px 2px 20px;display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}.hero h1{font-size:27px;margin:0 0 7px}.hero p{margin:0;color:var(--muted);line-height:1.9;max-width:760px}
+.pill{display:inline-flex;align-items:center;border:1px solid #d5e0e5;border-radius:30px;padding:5px 11px;background:#fff;color:#415a68;font-size:12px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;margin:0 0 16px;box-shadow:0 3px 14px #253c4a08}
+.panel h2{font-size:18px;margin:0 0 8px}.muted{color:var(--muted);font-size:13px;line-height:1.85}
+.actions,.controls,.stats{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:12px 0}
+button,.button{border:1px solid #cbd6dc;background:#fff;color:#2c414e;padding:9px 14px;border-radius:9px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+button.primary{background:var(--blue);border-color:var(--blue);color:#fff}button.danger{color:#98423c;border-color:#e3c9c6}button:disabled{opacity:.42;cursor:not-allowed}
+input[type=text],input[type=number],select{border:1px solid #cbd6dc;border-radius:8px;padding:9px 10px;background:#fff;color:var(--ink);min-height:40px;max-width:100%}
+input[type=file]{max-width:260px;font-size:12px}
+label.field{display:flex;flex-direction:column;gap:6px;min-width:145px;font-size:13px;font-weight:600;color:#354b58}
+label.field small{font-weight:400;color:var(--muted);font-size:11px}
+.note{border-radius:9px;padding:11px 13px;background:#eef3f5;border-right:3px solid #7295a7;color:#405966;line-height:1.85;font-size:13px}
+.note.warn{background:#fbf5e9;border-color:#c9953e;color:#76501a}.note.error{background:#fbefee;border-color:#bf6b62;color:#813d37}.note.good{background:#edf6f1;border-color:#5a9a79;color:#285d43}
+.stats{gap:8px}.stat{background:#f4f7f8;border:1px solid #e6ecef;border-radius:9px;padding:9px 12px;min-width:125px}.stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.stat span{font-size:11px;color:var(--muted)}
+.statusline{margin:12px 0;min-height:28px;color:var(--muted);font-size:13px;line-height:1.8}
+.result-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:12px}
+.result-card{border:1px solid var(--line);border-radius:11px;padding:13px;background:#fff}.result-card.selected{border:2px solid var(--green);background:#f5faf7}
+.result-card h3{margin:0 0 8px;font-size:15px}.result-card p{font-size:12px;color:var(--muted);line-height:1.8;margin:4px 0}
+.result-card button{margin-top:8px;width:100%}
+.two-col{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(280px,.85fr);gap:18px;align-items:start}
+.grid-scroll{overflow:auto;max-height:680px;background:#eef1f3;border:1px solid var(--line);border-radius:10px;padding:12px}
+.puzzle-grid{display:grid;direction:ltr;width:max-content;margin:auto;border:2px solid #25323a;background:#25323a;gap:1px}
+.cell{width:clamp(20px,2.4vw,31px);height:clamp(20px,2.4vw,31px);display:flex;align-items:center;justify-content:center;background:#fff;color:#193e54;font-size:clamp(11px,1.1vw,15px);font-weight:800}
+.cell.block{background:#263139}.cell.blank{background:#fff}
+.clue-columns{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.clue-group h3{font-size:14px;margin:0 0 8px;padding-bottom:7px;border-bottom:1px solid var(--line)}
+.clue-group ol{margin:0;padding:0 22px 0 0}.clue-group li{margin:0 0 8px;font-size:12px;line-height:1.8}.clue-group li b{color:var(--blue);font-weight:700}
+.warning-list{margin:8px 0;padding-right:20px;color:#7a541d;font-size:12px;line-height:1.9}
+table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:right;border-bottom:1px solid #e7ecef;padding:8px 7px}th{color:var(--muted);font-weight:600}
+.saved-row{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid #edf0f2;padding:9px 0;font-size:13px;flex-wrap:wrap}
+footer{text-align:center;color:var(--muted);font-size:11px;padding:15px}
+[hidden]{display:none!important}
+@media(max-width:800px){.two-col{grid-template-columns:1fr}.clue-columns{grid-template-columns:1fr 1fr}.panel{padding:15px}}
+@media(max-width:500px){main{padding:0 11px 35px}.hero h1{font-size:23px}.clue-columns{grid-template-columns:1fr}.stat{min-width:calc(50% - 5px);flex:1}}
+@media print{
+ body{background:#fff}.head,.hero,.no-print,#bankPanel,#builder,#resultsPanel,#savedPanel,footer{display:none!important}
+ main{max-width:none;margin:0;padding:0}.panel{border:0;box-shadow:none;padding:0}
+ #selectedPanel{display:block!important}.two-col{grid-template-columns:1fr 1fr}.grid-scroll{max-height:none;overflow:visible;background:#fff;padding:0;border:0}
+ .cell{width:25px;height:25px}.clue-group li{font-size:10px}
+}
+</style>
+</head>
+<body>
+<header><div class="head"><div class="brand">Jadval Studio 2.0<small>استودیوی طراحی و ارزیابی جدول فارسی</small></div><nav><a href="./">بازگشت به کارگاه اصلی</a></nav></div></header>
+<main>
+<section class="hero"><div><h1>از بانک واژگان تا جدول قابل بازبینی</h1><p>بانک را از همین مرورگر یا فایل پشتیبان وارد کن، چند طرح ۱۵×۱۵ بساز، تجربهٔ حلشان را مقایسه کن و پیش‌نویس منتخب را برای بررسی نگه دار.</p></div><span class="pill">محیط محلی · بدون انتشار خودکار</span></section>
+<section class="panel" id="bankPanel">
+<h2>۱. انتخاب بانک واژگان</h2>
+<p class="muted">اول تلاش کن بانک ذخیره‌شده در کارگاه قبلی را بخوانی. اگر بانک روی Google Sheets است، از کارگاه اصلی خروجی JSON بگیر و اینجا انتخاب کن. فایل و پاسخ‌ها به سرور ارسال نمی‌شوند.</p>
+<div class="actions">
+<button class="primary" id="loadLocal">خواندن بانک همین مرورگر</button>
+<label class="field">یا انتخاب فایل JSON<input id="bankFile" type="file" accept=".json,application/json"></label>
+<button class="danger" id="clearBank" disabled>پاک‌کردن از حافظهٔ این صفحه</button>
+</div>
+<div id="bankStatus" class="note" role="status">هنوز بانکی بارگذاری نشده است. ابتدا بانک محلی را بخوان یا فایل پشتیبان JSON را انتخاب کن.</div>
+<div id="bankStats" class="stats" hidden>
+<div class="stat"><b id="statTotal">۰</b><span>کل مدخل‌ها</span></div>
+<div class="stat"><b id="statApproved">۰</b><span>تأیید کامل موتور</span></div>
+<div class="stat"><b id="statCandidate">۰</b><span>قابل استفاده در پیش‌نویس</span></div>
+<div class="stat"><b id="statLexicon">۰</b><span>واژهٔ بدون سرنخ</span></div>
+<div class="stat"><b id="statUnique">۰</b><span>پاسخ یکتای معتبر</span></div>
+</div>
+</section>
+<section class="panel" id="builder">
+<h2>۲. تنظیم تولید</h2>
+<div class="controls">
+<label class="field">وضعیت بانک
+<select id="bankMode"><option value="draft" selected>پیش‌نویس؛ شامل مدخل‌های بررسی‌نشده</option><option value="approved">فقط مدخل‌های تأیید کامل</option></select>
+<small>پیش‌نویس به معنی مجوز انتشار نیست.</small></label>
+<label class="field">پروفایل تجربهٔ حل
+<select id="profile"><option value="balanced" selected>متعادل</option><option value="relaxed">آرام و تفریحی</option><option value="challenge">چالشی</option></select></label>
+<label class="field">تعداد خروجی
+<select id="count"><option value="1">۱ جدول</option><option value="3" selected>۳ جدول</option><option value="5">۵ جدول</option></select></label>
+<label class="field">ترجیح موضوع
+<select id="topic"><option value="">همهٔ موضوع‌ها</option></select>
+<small>ترجیح در انتخاب؛ نه محدودیت قطعی.</small></label>
+<label class="field">ترجیح دشواری
+<select id="difficulty"><option value="">همهٔ سطح‌ها</option><option value="easy">آسان</option><option value="medium">متوسط</option><option value="hard">سخت</option></select></label>
+<label class="field">Seed تولید
+<input id="seed" type="number" min="0" max="4294967295" value="20261215" dir="ltr"></label>
+<label class="field">حداکثر الگو
+<select id="maxMasks"><option value="8">۸</option><option value="16" selected>۱۶</option><option value="24">۲۴</option><option value="32">۳۲</option></select></label>
+</div>
+<div class="note warn">در این نسخه فقط شبکهٔ ۱۵×۱۵ فعال است. زمان جست‌وجو سقف نرم دارد؛ اگر بانک واژگان برای طول‌های لازم یا تقاطع‌ها کافی نباشد، ممکن است هیچ جدول کاملی پیدا نشود. این رفتار به‌جای نمایش جدول ناقص، صادقانه گزارش می‌شود.</div>
+<div class="actions">
+<button class="primary" id="generate" disabled>ساخت جدول‌ها</button>
+<button id="stop" class="danger" disabled>توقف جست‌وجو</button>
+</div>
+<p id="generateStatus" class="statusline" role="status">برای شروع، بانک واژگان را بارگذاری کن.</p>
+</section>
+<section class="panel" id="resultsPanel" hidden>
+<h2>۳. مقایسهٔ خروجی‌ها</h2>
+<p class="muted">امتیاز تجربه، شاخصی اکتشافی است و جای آزمون با حل‌کنندگان واقعی را نمی‌گیرد. تمام خروجی‌ها پیش‌نویس‌اند.</p>
+<div id="reportSummary" class="stats"></div>
+<div id="results" class="result-list"></div>
+<div id="diagnostics" style="margin-top:14px"></div>
+</section>
+<section class="panel" id="selectedPanel" hidden>
+<div class="hero" style="padding-top:0"><div><h2 id="selectedTitle">جدول منتخب</h2><p class="muted" id="selectedMeta"></p></div><span class="pill">پیش‌نویس غیرقابل انتشار</span></div>
+<div class="actions no-print">
+<label class="field" style="min-width:auto;flex-direction:row;align-items:center"><input id="showAnswers" type="checkbox"> نمایش پاسخ‌ها در شبکه</label>
+<button class="primary" id="saveDraft">ذخیرهٔ محلی پیش‌نویس</button>
+<button id="downloadDraft">دانلود JSON منتخب</button>
+<button id="printDraft">چاپ / ذخیره PDF</button>
+</div>
+<div class="two-col">
+<div><div class="grid-scroll"><div id="puzzleGrid" class="puzzle-grid" aria-label="شبکهٔ جدول"></div></div></div>
+<div class="clue-columns">
+<div class="clue-group"><h3>افقی ←</h3><ol id="acrossClues"></ol></div>
+<div class="clue-group"><h3>عمودی ↓</h3><ol id="downClues"></ol></div>
+</div>
+</div>
+<div id="experienceDetails" style="margin-top:15px"></div>
+</section>
+<section class="panel" id="savedPanel">
+<h2>۴. پیش‌نویس‌های ذخیره‌شده روی این دستگاه</h2>
+<p class="muted">این فهرست در پایگاه محلی جدا از بانک ذخیره می‌شود. هیچ داده‌ای به Firebase، Google Sheets یا مخزن GitHub ارسال نمی‌شود.</p>
+<div id="savedList"><p class="muted">در حال بررسی پیش‌نویس‌های محلی…</p></div>
+</section>
+</main>
+<footer>Jadval Studio 2.0 · بانک اصلی و سایت عمومی تغییر نمی‌کنند · انتشار فقط پس از بازبینی مستقل</footer>
+<script src="./engine-v2-core.js"></script>
+<script src="./studio-v2.js"></script>
+</body></html>
