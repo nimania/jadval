@@ -111,7 +111,7 @@ function generate(rows,options={}){
  const {pool,chosen,entries}=selectEntries(rows,opts);
  const reports=[],results=[],seen=new Set(),accepted=[];
  for(const raw of options.archiveMasks??[]){
-  const mask=Core.normalizeMask(raw);if(!geometry(mask))throw Error('Invalid archive mask');
+  const mask=Core.normalizeMask(raw);if(mask.every(row=>row.every(Boolean)))throw Error('Invalid archive mask');
   if(mask.length===SIZE)accepted.push(mask);
  }
  const summary=()=>({status:results.length===target?'complete':results.length?'partial':'unsolved',
