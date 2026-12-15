@@ -204,5 +204,5 @@ function assess(mask,bank){
 }
 const api={build,valid,referenceMask,adaptedMask,templates:TEMPLATES,templateMask,slots:runs,assess};
 if(typeof module==='object'&&module.exports)module.exports=api;
-else globalThis.JadvalClassic=api;
+else if(typeof window!=='undefined')window.JadvalClassic=api;else globalThis.JadvalClassic=api;
 })();
