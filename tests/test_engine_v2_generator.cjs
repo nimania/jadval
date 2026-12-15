@@ -22,9 +22,9 @@ for(const mask of [m,other]){
   rows.push({id:'fixture-'+rows.length,answer,clue:'سرنخ آزمونی '+rows.length,category:'آزمون',difficulty:'medium'});
  }
 }
-const report=G.generate(rows,{mode:'draft',masks:[m,rotated,other],count:2,totalMs:20000,perMaskMs:8000});
+const report=G.generate(rows,{mode:'draft',masks:[m,rotated,other],count:2,totalMs:20000,perMaskMs:8000,experienceProfile:'balanced'});
 assert.equal(report.generated,2,JSON.stringify(report.reports));
-assert.equal(report.status,'complete');assert.equal(report.publishable,false);
+assert.equal(report.status,'complete');assert(report.results.every(r=>r.experience?.profile==='balanced'&&r.experience.publishable===false));assert.equal(report.publishable,false);
 assert(report.results.every(r=>r.audit.passed&&!r.publishable&&r.puzzle.meta.status==='draft'));
 assert(G.distance(report.results[0].mask,report.results[1].mask)>=18);
 assert(report.reports.some(r=>r.status==='duplicate-mask'));

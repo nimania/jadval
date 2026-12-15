@@ -1,11 +1,11 @@
 /* Jadval v2: offline multi-mask orchestration. Never publishes. */
 (function(root,factory){
  const api=typeof module==='object'&&module.exports?
-   factory(require('./engine-v2-core.js'),require('./classic-patterns.js'),require('./classic-solver-worker.js')):
-   factory(root.JadvalEngineV2Core,root.JadvalClassic,root.JadvalWorkerEngine);
+   factory(require('./engine-v2-core.js'),require('./classic-patterns.js'),require('./classic-solver-worker.js'),require('./crossword-experience-v2.js')):
+   factory(root.JadvalEngineV2Core,root.JadvalClassic,root.JadvalWorkerEngine,root.JadvalCXE);
  if(typeof module==='object'&&module.exports)module.exports=api;
  else root.JadvalV2Generator=api;
-})(typeof globalThis==='undefined'?self:globalThis,function(Core,Patterns,Solver){
+})(typeof globalThis==='undefined'?self:globalThis,function(Core,Patterns,Solver,CXE){
 'use strict';
 const SIZE=15, MIN_DISTANCE=18;
 function transforms(mask){
@@ -96,6 +96,8 @@ function generate(rows,options={}){
  const opts={mode:options.mode??'approved',topic:options.topic??'',difficulty:options.difficulty??''};
  if(!['approved','draft'].includes(opts.mode))throw Error('Invalid mode');
  if(opts.difficulty&&!Core.difficulties.includes(opts.difficulty))throw Error('Invalid difficulty');
+ const experienceProfile=options.experienceProfile??null;
+ if(experienceProfile!==null&&(!CXE||!Object.hasOwn(CXE.PROFILES,experienceProfile)))throw Error('Invalid or unavailable experience profile');
  const target=integer(options.count,5,1,25), seed=integer(options.seed,20261215,0,4294967295);
  const totalMs=integer(options.totalMs,30000,100,120000), perMaskMs=integer(options.perMaskMs,6000,50,30000);
  const maxMasks=integer(options.maxMasks,16,1,40);
@@ -109,7 +111,7 @@ function generate(rows,options={}){
  }
  const summary=()=>({status:results.length===target?'complete':results.length?'partial':'unsolved',
   requested:target,generated:results.length,mode:opts.mode,seed,topic:opts.topic,difficulty:opts.difficulty,
-  candidateAnswers:pool.uniqueAnswerCount,excludedRecords:pool.excluded.length,elapsedMs:Date.now()-start,
+  candidateAnswers:pool.uniqueAnswerCount,excludedRecords:pool.excluded.length,experienceProfile,elapsedMs:Date.now()-start,
   publishable:false,results,reports});
  if(!entries.length){reports.push({status:'empty-pool'});return summary();}
  const lengths=new Map();
@@ -162,9 +164,10 @@ function generate(rows,options={}){
   accepted.push(mask);
   results.push({fingerprint:key,nearestMaskDistance:nearest,mask,
    puzzle:{...r.puzzle,meta:{...r.puzzle.meta,status:'draft',publishable:false,engine:'v2',bankMode:opts.mode}},
-   audit:check,topicalMatches:topical,difficultyMatches:difficulty,publishable:false});
+   audit:check,topicalMatches:topical,difficultyMatches:difficulty,
+   ...(experienceProfile?{experience:CXE.evaluate(mask,check,experienceProfile)}:{}),publishable:false});
  }
- results.sort((a,b)=>b.topicalMatches-a.topicalMatches||b.difficultyMatches-a.difficultyMatches);
+ results.sort((a,b)=>b.topicalMatches-a.topicalMatches||b.difficultyMatches-a.difficultyMatches||(experienceProfile?b.experience.score-a.experience.score:0));
  if(!masks.length)reports.push({status:'no-generated-masks'});
  return summary();
 }
