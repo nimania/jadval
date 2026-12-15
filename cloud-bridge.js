@@ -7,7 +7,12 @@ const SDK='https://www.gstatic.com/firebasejs/12.19.0/';
 let auth=null,db=null,api=null,administrator=null,remoteReady=false,loading=false,source='locked',epoch=0,cache=null,verifiedSecurity=false;
 let publishReadReady=false;
 const state=s=>{$('cloudStatus').textContent=s;},summary=s=>{$('cloudProgress').textContent=s;};
-function buttons(){ $('cloudLogin').disabled=!api||!!auth?.currentUser; $('cloudLogout').disabled=!auth?.currentUser||loading; $('cloudReload').disabled=!administrator||loading; $('cloudImport').disabled=!administrator||loading||remoteReady; }
+function buttons(){
+ if($('cloudLogin'))$('cloudLogin').disabled=!api||!!auth?.currentUser;
+ if($('cloudLogout'))$('cloudLogout').disabled=!auth?.currentUser||loading;
+ if($('cloudReload'))$('cloudReload').disabled=!administrator||loading;
+ if($('cloudImport'))$('cloudImport').disabled=!!window.JADVAL_READ_ONLY_STUDIO||!administrator||loading||remoteReady;
+}
 const bankRef=()=>api.doc(db,'meta','bank');
 const rawToLocal=s=>{const d=s.data();return {...d.legacy,...d,id:d.id,reviewed:d.reviewed,_cloudId:s.id,_cloudRevision:d.revision};};
 const still=(token,uid)=>token===epoch&&administrator?.uid===uid;
@@ -65,7 +70,7 @@ async function loadCentral(){
   window.JadvalApp.useCloudRows(rows);window.JadvalApp.grantEditorView();remoteReady=true;source='cloud';
   state('متصل به بانک مرکزی: '+rows.length+' مدخل — '+administrator.email);
   summary('آخرین دریافت موفق: '+new Date().toLocaleTimeString('fa-IR')+'؛ تغییرات هر ۹۰ ثانیه و با دکمهٔ دریافت به‌روز می‌شوند.');
-  void publishBankStats().catch(error=>{
+  if(!window.JADVAL_DISABLE_PUBLIC_STATS)void publishBankStats().catch(error=>{
    const indicator=$('cloudPublicStatsStatus');
    if(indicator)indicator.textContent='آمار محلی تازه است؛ انتشار شمار عمومی انجام نشد: '+(error.message||error);
   });
@@ -85,6 +90,7 @@ async function authChanged(user){
 }
 async function login(){try{await api.signInWithPopup(auth,new api.GoogleAuthProvider());}catch(e){state('ورود ناموفق: '+(e.code||e.message)+(e.code==='auth/popup-blocked'?'؛ پنجره‌های بازشو را برای این سایت مجاز کن و دوباره دکمهٔ ورود را بزن.':''));}}
 async function saveEntry(entry,resolving=false){
+ if(window.JADVAL_READ_ONLY_STUDIO)throw Error('این نسخه از Studio 2.0 فقط‌خواندنی است؛ ویرایش بانک از کارگاه اصلی انجام می‌شود.');
  if(!administrator||loading||(!remoteReady&&!resolving))throw Error('بانک مرکزی آمادهٔ ثبت نیست.');
  const uid=administrator.uid,token=epoch,id=entry._cloudId||await S.docId(entry),ref=api.doc(db,'entries',id),prior=Number(entry._cloudRevision||0),raw=S.validate(S.record(entry));
  const result=await api.runTransaction(db,async tx=>{
@@ -115,6 +121,7 @@ async function assertPrivate(){
 // Read-only admission check for staging a clean initial bank. Prevents
 // accidental replacement after another device has started migration.
 async function preflightNewBank(){
+ if(window.JADVAL_READ_ONLY_STUDIO)throw Error('انتقال بانک از Studio 2.0 غیرفعال است.');
  if(!administrator||!auth?.currentUser||loading||remoteReady)
   throw Error('برای آماده‌سازی، با حساب مدیر وارد شو و اطمینان حاصل کن بانک مرکزی هنوز راه‌اندازی نشده است.');
  await assertPrivate();
@@ -165,6 +172,7 @@ function parseConfirmedCount(value){
  return /^\d+$/.test(normalized)?Number(normalized):NaN;
 }
 async function importBrowser(){
+ if(window.JADVAL_READ_ONLY_STUDIO)throw Error('واردسازی بانک از Studio 2.0 غیرفعال است.');
  if(!administrator||loading||remoteReady)return;
  loading=true;source='locked';buttons();const uid=administrator.uid,token=epoch;
  try{
@@ -199,7 +207,7 @@ async function importBrowser(){
   if(final.size!==plan.count||S.reconcile(plan.prepared,final.docs.map(d=>({id:d.id,record:d.data()}))).length)throw Error('تطبیق کامل تعداد/محتوا موفق نبود؛ بانک آماده اعلام نشد.');
   await api.runTransaction(db,async tx=>{const current=await tx.get(bankRef()),m=current.data();if(m.status!=='importing'||m.owner!==uid||m.fingerprint!==plan.fingerprint)throw Error('نشانگر انتقال تغییر کرده است.');tx.update(bankRef(),{status:'ready',count:plan.count,generation:0,completedAt:api.serverTimestamp()});});
   const rows=final.docs.map(rawToLocal);await cacheRows(rows,0,uid);window.JadvalApp.useCloudRows(rows);window.JadvalApp.grantEditorView();remoteReady=true;source='cloud';state('انتقال و تطبیق کامل موفق: '+rows.length+' مدخل. بانک اصلی مرورگر محفوظ است.');
-  void publishBankStats().catch(error=>{
+  if(!window.JADVAL_DISABLE_PUBLIC_STATS)void publishBankStats().catch(error=>{
    const el=$('cloudPublicStatsStatus');
    if(el)el.textContent='بانک مرکزی منتقل شد ولی انتشار آمار تجمیعی انجام نشد: '+(error.message||error);
   });
@@ -232,6 +240,7 @@ async function checkPublicPublishing(){
 // Public publication is independent of the private bank migration.
 // Only a completely reviewed, whitelisted puzzle leaves the browser.
 async function publishPuzzle(publication){
+ if(window.JADVAL_READ_ONLY_STUDIO)throw Error('انتشار از Studio 2.0 غیرفعال است؛ از گردش‌کار تأییدشدهٔ کارگاه اصلی استفاده کن.');
  if(!administrator||!auth?.currentUser||loading)throw Error('برای انتشار، با حساب مدیر وارد شو.');
  if(!publishReadReady)throw Error('دسترسی عمومی تأیید نشده است؛ ابتدا «بررسی دسترسی انتشار» را اجرا کن.');
  if(!publication||publication.editorApproved!==true||!publication.id||!publication.title||
@@ -261,6 +270,7 @@ async function publishPuzzle(publication){
 }
 let publishedStatsFingerprint='';
 async function publishBankStats(force=false){
+ if(window.JADVAL_DISABLE_PUBLIC_STATS)throw Error('انتشار آمار عمومی از Studio 2.0 غیرفعال است.');
  if(!administrator||!remoteReady||source!=='cloud'||!db||!api)
   throw Error('فقط پس از دریافت کامل بانک مرکزی با حساب مدیر، آمار عمومی به‌روزرسانی می‌شود.');
  const data=window.JadvalApp?.getLocal?.()||[],m=window.PayameMetrics?.summarize(data);
