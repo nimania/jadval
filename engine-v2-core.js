@@ -244,10 +244,10 @@
       while (c >= 0) {
         if (mask[r][c]) { c--; continue; }
         const cells = [];
-        while (c >= 0 && !mask[r][c]) cells.push([r, c]);
+        while (c >= 0 && !mask[r][c]) cells.push([r, c--]);
         withinLine++;
         slots.push({
-          id: `A{r + 1}.${withinLine}`,
+          id: `A${r + 1}.${withinLine}`, 
           direction: 'across',
           group: r + 1,
           sequence: withinLine,
@@ -263,7 +263,7 @@
       while (r < n) {
         if (mask[r][c]) { r++; continue; }
         const cells = [];
-        while (r < n && !mask[r][c]) cells.push([r, c]);
+        while (r < n && !mask[r][c]) cells.push([r++, c]);
         withinLine++;
         slots.push({
           id: `D${n - c}.${withinLine}`,
