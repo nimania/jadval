@@ -23,6 +23,7 @@ on:
       - engine-v2-core.js
       - engine-v2-generator.js
       - clue-factory-v2.js
+      - clue-intelligence-v2.js
       - verified-sample-15.js
       - firebase-config.js
       - cloud-bridge.js
@@ -83,6 +84,9 @@ jobs:
           node --check clue-factory-v2.js
           node --check tools/clue_factory_v2.cjs
           node tests/test_clue_factory_v2.cjs
+          node --check clue-intelligence-v2.js
+          node --check tools/clue_intelligence_v2.cjs
+          node tests/test_clue_intelligence_v2.cjs
           node --check verified-sample-15.js
           node --check firebase-config.js
           node --check cloud-bridge.js
