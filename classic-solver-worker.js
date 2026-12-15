@@ -47,7 +47,7 @@ function buildPool(entries,slots){
   if(!lens.has(word.length)||!alphabet.test(word)||!clue||seen.has(word))continue;
   seen.add(word);
   const arr=groups.get(word.length)||[];
-  arr.push({word,clue,id:item.id||null});
+  arr.push({word,clue,id:item.id||null,topical:item.topical===true});
   groups.set(word.length,arr);
  }
  return groups;
@@ -78,9 +78,10 @@ function inspect(mask,entries){
  return {status:unsupported?'unsupported-crossings':'candidate',score,slotCount:slots.length,
          unsupported,weak,longest:Math.max(...lengths)};
 }
-function solve(mask,entries,{limitMs=9000,limitNodes=140000,seed=0}={}){
+function solve(mask,entries,{limitMs=9000,limitNodes=140000,seed=0,minTopical=0}={}){
  const slots=slotsFor(mask);
  if(!slots)return {status:'invalid-mask',bestDepth:0,slotCount:0,nodes:0};
+ if(!Number.isInteger(minTopical)||minTopical<0||minTopical>slots.length)throw Error('Invalid topical quota');
  const pools=buildPool(entries,slots),domains=slots.map(s=>(pools.get(s.cells.length)||[]));
  const missingLengths=[...new Set(slots.filter(s=>!domains[s.id].length).map(s=>s.cells.length))].sort((a,b)=>a-b);
  if(missingLengths.length)return {status:'missing-lengths',missingLengths,bestDepth:0,slotCount:slots.length,nodes:0};
@@ -122,9 +123,11 @@ function solve(mask,entries,{limitMs=9000,limitNodes=140000,seed=0}={}){
                          initialPruned,elapsedMs:Date.now()-start};
  // The board is filled with unique answer strings; words already assigned are
  // taken out of all other domains. Work on copy-on-write domains per branch.
- function recurse(current,depth){
+ function recurse(current,depth,topical=0){
   if(depth>bestDepth)bestDepth=depth;
-  if(depth===slots.length)return true;
+  if(depth===slots.length)return topical>=minTopical;
+  if(topical+slots.length-depth<minTopical)return false;
+  if(topical<minTopical){let possible=topical;for(let i=0;i<slots.length;i++)if(!assigned[i]&&current[i].some(x=>x.topical&&!used.has(x.word)))possible++;if(possible<minTopical)return false;}
   if(++nodes%64===0&&timedOut())return false;
   let chosen=-1,options=null;
   for(let i=0;i<slots.length;i++){
@@ -147,6 +150,7 @@ function solve(mask,entries,{limitMs=9000,limitNodes=140000,seed=0}={}){
    return [p,freq];
   });
   options.sort((a,b)=>{
+   if(topical<minTopical&&a.topical!==b.topical)return Number(b.topical)-Number(a.topical);
    const score=x=>support.reduce((sum,[p,freq])=>sum+Math.log1p(freq.get(x.word[p])||0),0);
    const d=score(b)-score(a);
    if(Math.abs(d)>1e-8)return d;
@@ -187,7 +191,7 @@ function solve(mask,entries,{limitMs=9000,limitNodes=140000,seed=0}={}){
      if(head>40000){stop=true;consistent=false;break;}
     }
    }
-   if(consistent&&recurse(next,depth+1))return true;
+   if(consistent&&recurse(next,depth+1,topical+Number(entry.topical)))return true;
    assigned[chosen]=null;used.delete(entry.word);
    if(stop)return false;
   }

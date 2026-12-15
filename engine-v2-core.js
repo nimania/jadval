@@ -53,6 +53,18 @@
     return ['true', '1', 'yes', 'approved', 'reviewed', 'تأییدشده', 'تاییدشده', 'تأیید شده', 'تایید شده'].includes(v);
   }
 
+  function normalizeTopic(value) {
+    return text(value).normalize('NFKC').replace(/[يى]/g,'ی').replace(/ك/g,'ک')
+      .replace(/ـ/g,'').replace(/[\u064b-\u065f\u0670]/g,'')
+      .replace(/[\s\u200c\u200d]+/g,' ').trim().toLowerCase();
+  }
+  function topicsFor(row) {
+    const tags=[row?.category,row?.topic,row?.['دسته'],
+      ...(Array.isArray(row?.topics)?row.topics:[]),
+      ...(Array.isArray(row?.legacy?.topics)?row.legacy.topics:[])];
+    return [...new Set(tags.filter(x=>typeof x==='string').map(normalizeTopic)
+      .filter(x=>x&&!['عمومی','دسته بندی نشده','سایر','unknown'].includes(x)))].sort();
+  }
   function normalizeBankRecord(row) {
     const answer = normalizeAnswer(first(row, ['answer', 'normalizedAnswer', 'answer_normalized', 'پاسخ نرمال']));
     const clue = text(first(row, ['clue', 'question', 'سرنخ']));
@@ -77,6 +89,7 @@
       length: Array.from(answer).length,
       clue,
       category,
+      topics: topicsFor(row),
       difficulty,
       status,
       recordType: text(first(row, ['recordType', 'record_type', 'نوع رکورد'])),
@@ -306,6 +319,8 @@
 
   return Object.freeze({
     normalizeAnswer,
+    normalizeTopic,
+    topicsFor,
     answerLength,
     isValidAnswer,
     normalizeBankRecord,

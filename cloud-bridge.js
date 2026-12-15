@@ -12,6 +12,8 @@ function buttons(){
  if($('cloudLogout'))$('cloudLogout').disabled=!auth?.currentUser||loading;
  if($('cloudReload'))$('cloudReload').disabled=!administrator||loading;
  if($('cloudImport'))$('cloudImport').disabled=!!window.JADVAL_READ_ONLY_STUDIO||!administrator||loading||remoteReady;
+ const exportButton=document.getElementById('cloudExportOrderSnapshot');
+ if(exportButton)exportButton.disabled=!administrator||loading||!remoteReady||!window.JadvalCentralSnapshot;
 }
 const bankRef=()=>api.doc(db,'meta','bank');
 const rawToLocal=s=>{const d=s.data();return {...d.legacy,...d,id:d.id,reviewed:d.reviewed,_cloudId:s.id,_cloudRevision:d.revision};};
@@ -329,8 +331,39 @@ async function verifiedGenerationSnapshot(){
   answer:row.answer,clue:row.clue
  }))};
 }
-window.JadvalCloud={verifiedGenerationSnapshot,isReady:()=>remoteReady&&!!administrator,isConnected:()=>!!administrator,canEdit:()=>!!administrator&&!loading&&(source==='cloud'||source==='local'),canPublish:()=>!!administrator&&!loading&&publishReadReady,checkPublicPublishing,publishPuzzle,saveEntry,loadCentral,recentPublished,publishBankStats,preflightNewBank,configIsReady:()=>configured};
+// Explicit, private export for conversation/CLI orders. No credentials, writes, or local fallback.
+async function exportOrderSnapshot(){
+ if(!administrator||!remoteReady||loading||!window.JADVAL_READ_ONLY_STUDIO||!window.JadvalCentralSnapshot)throw Error('ابتدا در Studio 2.0 با حساب مدیر به بانک مرکزی متصل شو.');
+ const token=epoch,uid=administrator.uid;
+ const current=()=>still(token,uid)&&auth?.currentUser?.uid===uid;
+ loading=true;buttons();
+ try{
+  if(await window.JadvalApp.pendingCount())throw Error('ابتدا ویرایش‌های معلق را در کارگاه اصلی حل کن.');
+  const adminRef=api.doc(db,'admins',uid);
+  const admin=await api.getDocFromServer(adminRef);
+  if(!current()||admin.data()?.enabled!==true)throw Error('دسترسی مدیر تأیید نشد.');
+  const before=(await api.getDocFromServer(bankRef())).data();
+  if(!current()||before?.status!=='ready'||before.schema!==2||!Number.isSafeInteger(before.generation)||before.generation<0||!Number.isSafeInteger(before.count)||before.count<1)throw Error('بانک مرکزی آماده نیست.');
+  const bank=await api.getDocsFromServer(api.collection(db,'entries'));
+  const after=(await api.getDocFromServer(bankRef())).data();
+  if(!current()||after?.status!=='ready'||after.schema!==before.schema||after.generation!==before.generation||after.count!==before.count||bank.docs.length!==before.count)throw Error('بانک هنگام دریافت تغییر کرد یا ناقص است؛ خروجی ساخته نشد.');
+  const capturedAt=new Date().toISOString();
+  let archive;
+  try{
+   const published=await api.getDocsFromServer(api.collection(db,'publishedPuzzles'));
+   archive=window.JadvalCentralSnapshot.archiveFromDocs(published.docs,new Date().toISOString());
+  }catch(_){archive=window.JadvalCentralSnapshot.unavailableArchive(new Date().toISOString());}
+  const payload=window.JadvalCentralSnapshot.build({generation:before.generation,rows:bank.docs.map(rawToLocal),capturedAt,archive});
+  const sha256=await S.digest(payload);
+  const latestAdmin=await api.getDocFromServer(adminRef);
+  if(!current()||latestAdmin.data()?.enabled!==true||await window.JadvalApp.pendingCount()||!current())throw Error('دسترسی یا وضعیت ویرایش تغییر کرده است؛ خروجی ساخته نشد.');
+  B.download({payload,sha256},'jadval-central-snapshot-g'+before.generation+'.json');
+  summary('خروجی خصوصی نسل '+before.generation+' با '+before.count+' مدخل درخواست شد. این فایل را عمومی نکن.');
+ }finally{loading=false;buttons();}
+}
+window.JadvalCloud={verifiedGenerationSnapshot,exportOrderSnapshot,isReady:()=>remoteReady&&!!administrator,isConnected:()=>!!administrator,canEdit:()=>!!administrator&&!loading&&(source==='cloud'||source==='local'),canPublish:()=>!!administrator&&!loading&&publishReadReady,checkPublicPublishing,publishPuzzle,saveEntry,loadCentral,recentPublished,publishBankStats,preflightNewBank,configIsReady:()=>configured};
 function init(){ $('cloudLogin').onclick=login;$('cloudLogout').onclick=()=>api.signOut(auth);$('cloudReload').onclick=()=>administrator?loadCentral():authChanged(auth.currentUser);$('cloudImport').onclick=importBrowser;if($('cloudCheckPublish'))$('cloudCheckPublish').onclick=checkPublicPublishing;
+ if(document.getElementById('cloudExportOrderSnapshot'))document.getElementById('cloudExportOrderSnapshot').onclick=()=>exportOrderSnapshot().catch(e=>state(e.message));
  if($('cloudPublicStatsSync'))$('cloudPublicStatsSync').onclick=()=>publishBankStats(true)
   .catch(e=>{const el=$('cloudPublicStatsStatus');if(el)el.textContent='آمار عمومی به‌روز نشد: '+e.message;});
  buttons();Promise.resolve(window.JadvalApp?.localReady).then(bootstrap);setInterval(()=>{if(remoteReady&&!loading&&document.visibilityState==='visible'&&!document.querySelector('dialog[open]'))loadCentral();},90000);}

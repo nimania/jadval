@@ -29,6 +29,8 @@ on:
       - studio-v2.js
       - studio-v2.html
       - studio-v2-cloud-adapter.js
+      - central-snapshot-v2.js
+      - order-v2.cjs
       - verified-sample-15.js
       - firebase-config.js
       - cloud-bridge.js
@@ -86,6 +88,11 @@ jobs:
           node --check engine-v2-generator.js
           node --check tools/generate_v2.cjs
           node tests/test_engine_v2_generator.cjs
+          node tests/test_thematic_v2.cjs
+          node --check central-snapshot-v2.js
+          node --check order-v2.cjs
+          node --check tools/order_v2.cjs
+          node tests/test_order_v2.cjs
           node --check clue-factory-v2.js
           node --check tools/clue_factory_v2.cjs
           node tests/test_clue_factory_v2.cjs

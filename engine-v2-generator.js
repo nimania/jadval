@@ -7,7 +7,9 @@
  else root.JadvalV2Generator=api;
 })(typeof globalThis==='undefined'?self:globalThis,function(Core,Patterns,Solver,CXE){
 'use strict';
-const SIZE=15, MIN_DISTANCE=18;
+const SIZES=[7,15], MIN_DISTANCE=18;
+const minDistance=n=>n===7?4:MIN_DISTANCE;
+const matches=(r,topic)=>!!topic&&r.topics.includes(topic);
 function transforms(mask){
  const n=mask.length, result=[];
  for(let flip=0;flip<2;flip++)for(let turn=0;turn<4;turn++){
@@ -28,7 +30,7 @@ function distance(a,b){
  return Math.min(...transforms(b).map(y=>Array.from(x).reduce((s,v,i)=>s+(v!==y[i]?1:0),0)));
 }
 function geometry(mask){
- if(mask.length!==SIZE||!Patterns.valid(mask,'strict'))return false;
+ if(!SIZES.includes(mask.length)||!Patterns.valid(mask,'strict'))return false;
  return mask.every(row=>row.some(v=>!v))&&
    mask[0].every((_,c)=>mask.some(row=>!row[c]));
 }
@@ -38,15 +40,15 @@ function integer(v,fallback,min,max){
  return v;
 }
 function selectEntries(rows,opts){
- const pool=Core.buildCandidatePool(rows,{mode:opts.mode,minLength:3,maxLength:15});
+ const pool=Core.buildCandidatePool(rows,{mode:opts.mode,minLength:3,maxLength:opts.size});
  const records=new Map();
  for(const input of rows){
-  const item=Core.classifyRecord(input,{minLength:3,maxLength:15});
+  const item=Core.classifyRecord(input,{minLength:3,maxLength:opts.size});
   if(item.status!=='approved'&&!(opts.mode==='draft'&&item.status==='candidate'))continue;
   const r=item.record, arr=records.get(r.answer)||[];
   arr.push(r);records.set(r.answer,arr);
  }
- const priority=r=>Number(!!opts.topic&&r.category===opts.topic)*2+
+ const priority=r=>Number(matches(r,opts.topic))*2+
    Number(!!opts.difficulty&&r.difficulty===opts.difficulty);
  const chosen=new Map();
  for(const item of pool.entries){
@@ -54,11 +56,11 @@ function selectEntries(rows,opts){
    a.clue.localeCompare(b.clue,'fa')||a.id.localeCompare(b.id));
   chosen.set(item.answer,list[0]);
  }
- return {pool,chosen,entries:[...chosen.values()].map(r=>({answer:r.answer,clue:r.clue,id:r.id}))};
+ return {pool,chosen,entries:[...chosen.values()].map(r=>({answer:r.answer,clue:r.clue,id:r.id,topical:matches(r,opts.topic)}))};
 }
 // Independent structural and exact bank-pair audit, NOT editorial approval.
 function audit(mask,puzzle,records){
- const errors=[],used=new Set(),cluesUsed=new Set(),slots=[];
+ const SIZE=mask.length,errors=[],used=new Set(),cluesUsed=new Set(),slots=[];
  if(!geometry(mask))errors.push('geometry');
  if(!puzzle||!Array.isArray(puzzle.grid)||puzzle.grid.length!==SIZE||
   puzzle.grid.some(row=>!Array.isArray(row)||row.length!==SIZE))
@@ -81,7 +83,7 @@ function audit(mask,puzzle,records){
   if(cluesUsed.has(clue))errors.push('duplicate-clue:'+slot.id);
   used.add(answer);cluesUsed.add(clue);
   slots.push({id:slot.id,direction:slot.direction,group:slot.group,sequence:slot.sequence,
-   answer,clue,recordId:rec?.id||'',category:rec?.category||'',difficulty:rec?.difficulty||''});
+   answer,clue,recordId:rec?.id||'',category:rec?.category||'',topics:rec?.topics||[],difficulty:rec?.difficulty||''});
  }
  for(const dir of ['horizontal','vertical']){
   const actual=puzzle.clues?.[dir]||{};
@@ -93,7 +95,10 @@ function audit(mask,puzzle,records){
 }
 function generate(rows,options={}){
  if(!Array.isArray(rows))throw Error('Bank must be an array');
- const opts={mode:options.mode??'approved',topic:options.topic??'',difficulty:options.difficulty??''};
+ const opts={mode:options.mode??'approved',topic:Core.normalizeTopic(options.topic),difficulty:options.difficulty??'',size:options.size??15};
+ if(!SIZES.includes(opts.size))throw Error('Supported sizes: 7, 15');
+ const SIZE=opts.size,quota=options.minTopicShare??0;
+ if(typeof quota!=='number'||!Number.isFinite(quota)||quota<0||quota>1||quota>0&&!opts.topic)throw Error('Invalid topical share');
  if(!['approved','draft'].includes(opts.mode))throw Error('Invalid mode');
  if(opts.difficulty&&!Core.difficulties.includes(opts.difficulty))throw Error('Invalid difficulty');
  const experienceProfile=options.experienceProfile??null;
@@ -106,11 +111,11 @@ function generate(rows,options={}){
  const {pool,chosen,entries}=selectEntries(rows,opts);
  const reports=[],results=[],seen=new Set(),accepted=[];
  for(const raw of options.archiveMasks??[]){
-  const mask=Core.normalizeMask(raw);if(!geometry(mask))throw Error('Invalid archive mask');
-  accepted.push(mask);
+  const mask=Core.normalizeMask(raw);if(mask.every(row=>row.every(Boolean)))throw Error('Invalid archive mask');
+  if(mask.length===SIZE)accepted.push(mask);
  }
  const summary=()=>({status:results.length===target?'complete':results.length?'partial':'unsolved',
-  requested:target,generated:results.length,mode:opts.mode,seed,topic:opts.topic,difficulty:opts.difficulty,
+  requested:target,generated:results.length,mode:opts.mode,seed,topic:opts.topic,difficulty:opts.difficulty,size:SIZE,minTopicShare:quota,
   candidateAnswers:pool.uniqueAnswerCount,excludedRecords:pool.excluded.length,experienceProfile,elapsedMs:Date.now()-start,
   publishable:false,results,reports});
  if(!entries.length){reports.push({status:'empty-pool'});return summary();}
@@ -128,11 +133,11 @@ function generate(rows,options={}){
  for(const raw of masks.slice(0,maxMasks)){
   if(Date.now()>=deadline){reports.push({status:'budget-exhausted',phase:'preflight'});break;}
   let mask;try{mask=Core.normalizeMask(raw);}catch{reports.push({status:'invalid-mask'});continue;}
-  if(!geometry(mask)){reports.push({status:'invalid-geometry'});continue;}
+  if(mask.length!==SIZE||!geometry(mask)){reports.push({status:'invalid-geometry'});continue;}
   const key=fingerprint(mask);
   if(seen.has(key)){reports.push({status:'duplicate-mask',fingerprint:key});continue;}
   seen.add(key);
-  if(accepted.some(a=>distance(a,mask)<MIN_DISTANCE)){
+  if(accepted.some(a=>distance(a,mask)<minDistance(SIZE))){
    reports.push({status:'archive-similarity',fingerprint:key});continue;
   }
   const slots=Core.extractSlots(mask),demand=new Map();
@@ -140,31 +145,35 @@ function generate(rows,options={}){
   const deficits=[...demand].filter(([n,k])=>(lengths.get(n)||0)<k)
    .map(([length,required])=>({length,required,available:lengths.get(length)||0}));
   if(deficits.length){reports.push({status:'length-capacity',fingerprint:key,deficits});continue;}
+  const minTopical=Math.ceil(slots.length*quota);
+  const capacity=[...demand].reduce((sum,[n,k])=>sum+Math.min(k,entries.filter(e=>e.topical&&e.answer.length===n).length),0);
+  if(capacity<minTopical){reports.push({status:'topic-capacity',fingerprint:key,required:minTopical,available:capacity});continue;}
   const a=Solver.inspect(mask,entries);
   if(a.status!=='candidate'){reports.push({status:a.status,fingerprint:key,assessment:a});continue;}
-  ranked.push({mask,key,assessment:a});
+  ranked.push({mask,key,assessment:a,minTopical});
  }
  ranked.sort((a,b)=>a.assessment.score-b.assessment.score||a.key.localeCompare(b.key));
  for(let i=0;i<ranked.length&&results.length<target;i++){
-  const {mask,key,assessment}=ranked[i];
+  const {mask,key,assessment,minTopical}=ranked[i];
   const remaining=deadline-Date.now();
   if(remaining<=0){reports.push({status:'budget-exhausted',phase:'solve'});break;}
   const nearest=accepted.length?Math.min(...accepted.map(a=>distance(a,mask))):null;
-  if(nearest!==null&&nearest<MIN_DISTANCE){
+  if(nearest!==null&&nearest<minDistance(SIZE)){
    reports.push({status:'collection-similarity',fingerprint:key,nearest});continue;
   }
-  const r=Solver.solve(mask,entries,{seed:(seed+i)>>>0,limitMs:Math.min(perMaskMs,remaining),limitNodes});
+  const r=Solver.solve(mask,entries,{seed:(seed+i)>>>0,limitMs:Math.min(perMaskMs,remaining),limitNodes,minTopical});
   reports.push({status:r.status,fingerprint:key,bestDepth:r.bestDepth,slotCount:r.slotCount,
    nodes:r.nodes,arcChecks:r.arcChecks,elapsedMs:r.elapsedMs,assessment});
   if(r.status!=='solved')continue;
   const check=audit(mask,r.puzzle,chosen);
   if(!check.passed){reports.push({status:'audit-failed',fingerprint:key,errors:check.errors});continue;}
-  const topical=check.slots.filter(s=>opts.topic&&s.category===opts.topic).length;
+  const topical=check.slots.filter(s=>matches(s,opts.topic)).length;
+  if(topical<minTopical){reports.push({status:'topic-quota-failed',fingerprint:key,required:minTopical,actual:topical});continue;}
   const difficulty=check.slots.filter(s=>opts.difficulty&&s.difficulty===opts.difficulty).length;
   accepted.push(mask);
   results.push({fingerprint:key,nearestMaskDistance:nearest,mask,
    puzzle:{...r.puzzle,meta:{...r.puzzle.meta,status:'draft',publishable:false,engine:'v2',bankMode:opts.mode}},
-   audit:check,topicalMatches:topical,difficultyMatches:difficulty,
+   audit:check,topicalMatches:topical,topicShare:topical/check.slots.length,difficultyMatches:difficulty,
    ...(experienceProfile?{experience:CXE.evaluate(mask,check,experienceProfile)}:{}),publishable:false});
  }
  results.sort((a,b)=>b.topicalMatches-a.topicalMatches||b.difficultyMatches-a.difficultyMatches||(experienceProfile?b.experience.score-a.experience.score:0));

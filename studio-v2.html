@@ -51,14 +51,14 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:15px}
  body{background:#fff}.head,.hero,.no-print,#bankPanel,#builder,#resultsPanel,#savedPanel,footer{display:none!important}
  main{max-width:none;margin:0;padding:0}.panel{border:0;box-shadow:none;padding:0}
  #selectedPanel{display:block!important}.two-col{grid-template-columns:1fr 1fr}.grid-scroll{max-height:none;overflow:visible;background:#fff;padding:0;border:0}
- .cell{width:25px;height:25px;print-color-adjust:exact;-webkit-print-color-adjust:exact}.puzzle-grid{grid-template-columns:repeat(16,25px)!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}.clue-group li{font-size:10px}#selectedPanel[hidden]{display:none!important}
+ .cell{width:25px;height:25px;print-color-adjust:exact;-webkit-print-color-adjust:exact}.puzzle-grid{grid-template-columns:repeat(var(--grid-columns,16),25px)!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}.clue-group li{font-size:10px}#selectedPanel[hidden]{display:none!important}
 }
 </style>
 </head>
 <body>
 <header><div class="head"><div class="brand">Jadval Studio 2.0<small>استودیوی طراحی و ارزیابی جدول فارسی</small></div><nav><a href="./">بازگشت به کارگاه اصلی</a></nav></div></header>
 <main>
-<section class="hero"><div><h1>از بانک مرکزی تا جدول قابل بازبینی</h1><p>به بانک مرکزی متصل شو، چند طرح ۱۵×۱۵ بساز، تجربهٔ حلشان را مقایسه کن و پیش‌نویس منتخب را برای بررسی نگه دار.</p></div><span class="pill">اتصال مرکزی · فقط‌خواندنی · بدون انتشار</span></section>
+<section class="hero"><div><h1>از بانک مرکزی تا جدول قابل بازبینی</h1><p>به بانک مرکزی متصل شو، چند طرح ۷×۷ یا ۱۵×۱۵ بساز، تجربهٔ حلشان را مقایسه کن و پیش‌نویس منتخب را برای بررسی نگه دار.</p></div><span class="pill">اتصال مرکزی · فقط‌خواندنی · بدون انتشار</span></section>
 <section class="panel" id="cloudPanel">
 <h2>اتصال به بانک مرکزی</h2>
 <p class="muted">این نسخه از همان بانک خصوصی Firestore کارگاه اصلی استفاده می‌کند. ورود فقط برای حساب Google تأییدشده‌ای مجاز است که دسترسی مدیر دارد. در این نسخه، دریافت بانک فعال است؛ ویرایش، واردسازی و انتشار از این صفحه غیرفعال‌اند.</p>
@@ -66,6 +66,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:15px}
 <button class="primary" id="cloudLogin" disabled>ورود مدیر با گوگل</button>
 <button id="cloudLogout" disabled>خروج</button>
 <button id="cloudReload" disabled>دریافت آخرین نسخه بانک</button>
+<button id="cloudExportOrderSnapshot" disabled>خروجی خصوصی برای سفارش جدول در گفتگو</button>
 </div>
 <div id="cloudStatus" class="note" role="status">در حال آماده‌سازی اتصال امن به بانک مرکزی…</div>
 <p id="cloudProgress" class="statusline" role="status"></p>
@@ -109,9 +110,11 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:15px}
 <select id="profile"><option value="balanced" selected>متعادل</option><option value="relaxed">آرام و تفریحی</option><option value="challenge">چالشی</option></select></label>
 <label class="field">تعداد خروجی
 <select id="count"><option value="1">۱ جدول</option><option value="3" selected>۳ جدول</option><option value="5">۵ جدول</option></select></label>
-<label class="field">ترجیح موضوع
+<label class="field">اندازه شبکه<select id="size"><option value="15">۱۵×۱۵</option><option value="7">۷×۷</option></select></label>
+<label class="field">موضوع
 <select id="topic"><option value="">همهٔ موضوع‌ها</option></select>
-<small>ترجیح در انتخاب؛ نه محدودیت قطعی.</small></label>
+<small>از برچسب‌های واقعی بانک.</small></label>
+<label class="field">حداقل سهم موضوع<select id="topicQuota"><option value="70" selected>۷۰٪</option><option value="100">۱۰۰٪</option><option value="50">۵۰٪</option><option value="0">فقط ترجیح</option></select></label>
 <label class="field">ترجیح دشواری
 <select id="difficulty"><option value="">همهٔ سطح‌ها</option><option value="easy">آسان</option><option value="medium">متوسط</option><option value="hard">سخت</option></select></label>
 <label class="field">Seed تولید
@@ -119,7 +122,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:15px}
 <label class="field">حداکثر الگو
 <select id="maxMasks"><option value="8">۸</option><option value="16" selected>۱۶</option><option value="24">۲۴</option><option value="32">۳۲</option></select></label>
 </div>
-<div class="note warn">در این نسخه فقط شبکهٔ ۱۵×۱۵ فعال است. زمان جست‌وجو سقف نرم دارد؛ اگر بانک واژگان برای طول‌های لازم یا تقاطع‌ها کافی نباشد، ممکن است هیچ جدول کاملی پیدا نشود. این رفتار به‌جای نمایش جدول ناقص، صادقانه گزارش می‌شود.</div>
+<div class="note warn">شبکهٔ ۷×۷ و ۱۵×۱۵ فعال است. سهم موضوعی انتخاب‌شده شرط پذیرش جدول است. زمان جست‌وجو سقف نرم دارد؛ اگر بانک واژگان برای طول‌های لازم یا تقاطع‌ها کافی نباشد، ممکن است هیچ جدول کاملی پیدا نشود. این رفتار به‌جای نمایش جدول ناقص، صادقانه گزارش می‌شود.</div>
 <div class="actions">
 <button class="primary" id="generate" disabled>ساخت جدول‌ها</button>
 <button id="stop" class="danger" disabled>توقف جست‌وجو</button>
@@ -161,6 +164,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:15px}
 <footer>Jadval Studio 2.0 · بانک اصلی و سایت عمومی تغییر نمی‌کنند · انتشار فقط پس از بازبینی مستقل</footer>
 <script src="./firebase-config.js"></script>
 <script src="./engine-v2-core.js"></script>
+<script src="./central-snapshot-v2.js"></script>
 <script src="./studio-review-v2.js"></script>
 <script src="./studio-v2.js"></script>
 <script src="./cloud-safety.js"></script>

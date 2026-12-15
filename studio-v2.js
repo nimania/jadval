@@ -28,7 +28,7 @@ function refreshStats(){
  $('statCandidate').textContent=fmt(summary.statuses.candidate);
  $('statLexicon').textContent=fmt(summary.statuses['lexicon-only']);
  $('statUnique').textContent=fmt(summary.uniqueAnswers);
- const topics=[...new Set(state.rows.map(x=>String(x.category||x.topic||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fa'));
+ const topics=[...new Set(state.rows.flatMap(x=>JadvalEngineV2Core.topicsFor(x)))].sort((a,b)=>a.localeCompare(b,'fa'));
  $('topic').replaceChildren(new Option('همهٔ موضوع‌ها',''),...topics.map(x=>new Option(x,x)));
  $('clearBank').disabled=false;$('generate').disabled=false;
  setStatus('bankStatus','بانک در حافظهٔ همین صفحه آماده است: '+fmt(summary.rawCount)+' مدخل، '+fmt(summary.statuses.approved)+' تأیید کامل، '+fmt(summary.statuses.candidate)+' نامزد پیش‌نویس. فایل یا داده‌ای به سرور ارسال نشده است.','good');
@@ -49,7 +49,7 @@ $('clearBank').onclick=()=>{
  setStatus('bankStatus','بانک از حافظهٔ این صفحه پاک شد؛ پایگاه اصلی مرورگر یا فایل تغییر نکرد.');setBusy(false);
 };
 function explainStatus(status){
- return ({solved:'حل شد',candidate:'نامزد مناسب','unsupported-crossings':'تقاطع بدون پشتیبانی کافی','missing-lengths':'کمبود پاسخ در یک طول','length-capacity':'ظرفیت ناکافی طول پاسخ','archive-similarity':'شباهت با آرشیو','collection-similarity':'شباهت با جدول دیگر همین دسته','duplicate-mask':'الگوی تکراری','invalid-geometry':'هندسه نامعتبر','budget-exhausted':'بودجه جست‌وجو تمام شد','audit-failed':'رد ممیزی مستقل','empty-pool':'بانک قابل استفاده خالی است','no-generated-masks':'الگویی ساخته نشد','unsolved':'حل کامل پیدا نشد'})[status]||status;
+ return ({solved:'حل شد',candidate:'نامزد مناسب','unsupported-crossings':'تقاطع بدون پشتیبانی کافی','missing-lengths':'کمبود پاسخ در یک طول','length-capacity':'ظرفیت ناکافی طول پاسخ','archive-similarity':'شباهت با آرشیو','collection-similarity':'شباهت با جدول دیگر همین دسته','duplicate-mask':'الگوی تکراری','invalid-geometry':'هندسه نامعتبر','budget-exhausted':'بودجه جست‌وجو تمام شد','audit-failed':'رد ممیزی مستقل','topic-capacity':'کمبود مدخل موضوعی برای شبکه','topic-quota-failed':'سهم موضوع کافی نیست','empty-pool':'بانک قابل استفاده خالی است','no-generated-masks':'الگویی ساخته نشد','unsolved':'حل کامل پیدا نشد'})[status]||status;
 }
 function renderReport(report){
  state.report=report;$('resultsPanel').hidden=false;$('selectedPanel').hidden=true;
@@ -63,7 +63,7 @@ function renderReport(report){
   const p=document.createElement('p');p.textContent='امتیاز تجربه: '+fmt(item.experience?.score??0)+' از ۱۰۰ · پوشش شبیه‌سازی: '+fmt(item.experience?.simulatedSlotCoverage??0)+'٪';
   const q=document.createElement('p');q.textContent='ورودی آسان: '+fmt(item.experience?.anchorSlots.length??0)+' · ناحیه‌های دارای ورودی: '+fmt(item.experience?.zoneCoverage??0)+'٪';
   const btn=document.createElement('button');btn.className='primary';btn.textContent='بررسی این جدول';btn.onclick=()=>selectResult(index);
-  card.append(h,p,q,btn);list.append(card);
+  if(report.topic){const t=document.createElement('p');t.textContent='سهم موضوع: '+fmt(Math.round((item.topicShare||0)*100))+'٪';card.append(h,p,q,t,btn);}else card.append(h,p,q,btn);list.append(card);
  });
  const diag=$('diagnostics');diag.replaceChildren();
  const failures=report.reports.filter(x=>x.status!=='solved');
@@ -82,12 +82,12 @@ function selectResult(index){
  state.selected=index;const item=state.report?.results?.[index];if(!item)return;
  $('showAnswers').checked=false;renderReview(item);
  $('selectedPanel').hidden=false;$('selectedTitle').textContent='جدول منتخب '+fmt(index+1);
- $('selectedMeta').textContent='۱۵×۱۵ · '+fmt(item.audit.slots.length)+' سرنخ · امتیاز تجربه '+fmt(item.experience.score)+'/۱۰۰ · اثرانگشت '+item.fingerprint.slice(0,12);
+ $('selectedMeta').textContent=fmt(item.mask.length)+'×'+fmt(item.mask.length)+' · '+fmt(item.audit.slots.length)+' سرنخ · امتیاز تجربه '+fmt(item.experience.score)+'/۱۰۰ · اثرانگشت '+item.fingerprint.slice(0,12);
  document.querySelectorAll('.result-card').forEach((el,i)=>el.classList.toggle('selected',i===index));
  renderSelected(item);
 }
 function renderSelected(item){
- const size=item.mask.length,grid=$('puzzleGrid');grid.style.gridTemplateColumns='repeat('+(size+1)+',clamp(20px,2.4vw,31px))';grid.replaceChildren();
+ const size=item.mask.length,grid=$('puzzleGrid');grid.style.gridTemplateColumns='repeat('+(size+1)+',clamp(20px,2.4vw,31px))';grid.style.setProperty('--grid-columns',String(size+1));grid.replaceChildren();
  const labels=JadvalReviewV2.gridLabels(item.mask);const axis=value=>{const el=document.createElement('div');el.className='cell axis';el.textContent=value===''?'':fmt(value);grid.append(el);};
  labels.columns.forEach(axis);axis('');
  const show=$('showAnswers').checked;
@@ -121,7 +121,7 @@ $('generate').onclick=()=>{
  const seed=Number($('seed').value);if(!Number.isSafeInteger(seed)||seed<0||seed>4294967295){setStatus('generateStatus','Seed باید عدد صحیح بین صفر و ۴۲۹۴۹۶۷۲۹۵ باشد.','error');return;}
  const options={mode:$('bankMode').value,count:Number($('count').value),seed,
   maxMasks:Number($('maxMasks').value),totalMs:30000,perMaskMs:6000,limitNodes:140000,
-  experienceProfile:$('profile').value,topic:$('topic').value,difficulty:$('difficulty').value};
+  experienceProfile:$('profile').value,topic:$('topic').value,difficulty:$('difficulty').value,size:Number($('size').value),minTopicShare:$('topic').value?Number($('topicQuota').value)/100:0};
  state.report=null;state.selected=null;state.reviews.clear();state.options=options;$('resultsPanel').hidden=true;$('selectedPanel').hidden=true;
  setBusy(true);setStatus('generateStatus','موتور در حال ساخت و حل شبکه‌هاست. این فرایند روی Web Worker اجرا می‌شود؛ می‌توانی آن را متوقف کنی.','');
  const worker=new Worker('./engine-v2-worker.js');state.worker=worker;
@@ -147,7 +147,7 @@ function selectedPayload(){
  if(state.selected===null)throw Error('ابتدا یک جدول را انتخاب کن.');
  const item=state.report.results[state.selected];
  return {schema:'jadval-v2-draft',version:2,createdAt:new Date().toISOString(),source:state.source,
-  settings:{profile:state.options?.experienceProfile||$('profile').value,mode:state.options?.mode||$('bankMode').value,seed:state.options?.seed??Number($('seed').value)},
+  settings:{size:item.mask.length,topic:state.options?.topic||'',minTopicShare:state.options?.minTopicShare??0,profile:state.options?.experienceProfile||$('profile').value,mode:state.options?.mode||$('bankMode').value,seed:state.options?.seed??Number($('seed').value)},
   publishable:false,editorialApproval:'pending',review:JadvalReviewV2.normalize(state.reviews.get(item.fingerprint)),result:item};
 }
 function download(name,data){
