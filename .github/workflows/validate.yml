@@ -21,6 +21,7 @@ on:
       - bank-tools.js
       - classic-solver-worker.js
       - engine-v2-core.js
+      - engine-v2-generator.js
       - verified-sample-15.js
       - firebase-config.js
       - cloud-bridge.js
@@ -75,6 +76,9 @@ jobs:
           node --check classic-solver-worker.js
           node --check engine-v2-core.js
           node tests/test_engine_v2_core.cjs
+          node --check engine-v2-generator.js
+          node --check tools/generate_v2.cjs
+          node tests/test_engine_v2_generator.cjs
           node --check verified-sample-15.js
           node --check firebase-config.js
           node --check cloud-bridge.js
