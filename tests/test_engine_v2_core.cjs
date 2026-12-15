@@ -79,6 +79,18 @@ assert.equal(maskReport.slotCount, 8);
 assert(maskReport.shortSlots.length > 0);
 assert(maskReport.missingLengths.includes(1));
 assert.equal(maskReport.publishable, false);
+const threeLetterApproved = {
+  ...approved, id: 'approved-3', answer: 'بار', displayAnswer: 'بار', clue: 'میوه‌ای گرمسیری'
+};
+const lengthOnlyMask = Core.inspectMask([
+  [false, false, false],
+  [false, false, false],
+  [false, false, false]
+], [threeLetterApproved], { mode: 'approved' });
+assert.equal(lengthOnlyMask.lengthCoveragePassed, true);
+assert.equal(lengthOnlyMask.requiresFullSolverAudit, true);
+assert.equal(lengthOnlyMask.publishable, false,
+  'Length coverage alone must never authorize publication');
 
 const bankReport = Core.inspectBank([approved, sheetCandidate, lexiconOnly]);
 assert.equal(bankReport.rawCount, 3);
