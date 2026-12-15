@@ -36,7 +36,7 @@ label.field small{font-weight:400;color:var(--muted);font-size:11px}
 .grid-scroll{overflow:auto;max-height:680px;background:#eef1f3;border:1px solid var(--line);border-radius:10px;padding:12px}
 .puzzle-grid{display:grid;direction:ltr;width:max-content;margin:auto;border:2px solid #25323a;background:#25323a;gap:1px}
 .cell{width:clamp(20px,2.4vw,31px);height:clamp(20px,2.4vw,31px);display:flex;align-items:center;justify-content:center;background:#fff;color:#193e54;font-size:clamp(11px,1.1vw,15px);font-weight:800}
-.cell.block{background:#263139}.cell.blank{background:#fff}
+.cell.axis{background:#eef1f3;color:#52636d;font-size:11px}.review-checks{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-bottom:12px}.review-checks label{display:flex;gap:8px;align-items:center}textarea{font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:8px;resize:vertical}.cell.block{background:#263139}.cell.blank{background:#fff}
 .clue-columns{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .clue-group h3{font-size:14px;margin:0 0 8px;padding-bottom:7px;border-bottom:1px solid var(--line)}
 .clue-group ol{margin:0;padding:0 22px 0 0}.clue-group li{margin:0 0 8px;font-size:12px;line-height:1.8}.clue-group li b{color:var(--blue);font-weight:700}
@@ -51,7 +51,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:15px}
  body{background:#fff}.head,.hero,.no-print,#bankPanel,#builder,#resultsPanel,#savedPanel,footer{display:none!important}
  main{max-width:none;margin:0;padding:0}.panel{border:0;box-shadow:none;padding:0}
  #selectedPanel{display:block!important}.two-col{grid-template-columns:1fr 1fr}.grid-scroll{max-height:none;overflow:visible;background:#fff;padding:0;border:0}
- .cell{width:25px;height:25px}.clue-group li{font-size:10px}
+ .cell{width:25px;height:25px;print-color-adjust:exact;-webkit-print-color-adjust:exact}.puzzle-grid{grid-template-columns:repeat(16,25px)!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}.clue-group li{font-size:10px}#selectedPanel[hidden]{display:none!important}
 }
 </style>
 </head>
@@ -117,6 +117,7 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:15px}
 <button class="primary" id="saveDraft">ذخیرهٔ محلی پیش‌نویس</button>
 <button id="downloadDraft">دانلود JSON منتخب</button>
 <button id="printDraft">چاپ / ذخیره PDF</button>
+<button id="downloadReport">دانلود گزارش دسته</button>
 </div>
 <div class="two-col">
 <div><div class="grid-scroll"><div id="puzzleGrid" class="puzzle-grid" aria-label="شبکهٔ جدول"></div></div></div>
@@ -125,7 +126,8 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:15px}
 <div class="clue-group"><h3>عمودی ↓</h3><ol id="downClues"></ol></div>
 </div>
 </div>
-<div id="experienceDetails" style="margin-top:15px"></div>
+<div id="experienceDetails" class="no-print" style="margin-top:15px"></div>
+<section class="no-print" id="editorialReview" style="margin-top:20px;border-top:1px solid var(--line);padding-top:15px"><h3>بازبینی سردبیری</h3><div id="reviewChecks" class="review-checks"></div><label class="field">نام بازبین<input id="reviewer" maxlength="120" type="text"></label><label class="field">یادداشت سردبیر<textarea id="reviewNotes" maxlength="4000" rows="3"></textarea></label><p id="reviewStatus" class="muted" role="status"></p></section>
 </section>
 <section class="panel" id="savedPanel">
 <h2>۴. پیش‌نویس‌های ذخیره‌شده روی این دستگاه</h2>
@@ -135,5 +137,6 @@ footer{text-align:center;color:var(--muted);font-size:11px;padding:15px}
 </main>
 <footer>Jadval Studio 2.0 · بانک اصلی و سایت عمومی تغییر نمی‌کنند · انتشار فقط پس از بازبینی مستقل</footer>
 <script src="./engine-v2-core.js"></script>
+<script src="./studio-review-v2.js"></script>
 <script src="./studio-v2.js"></script>
 </body></html>

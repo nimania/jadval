@@ -2,7 +2,7 @@
 'use strict';
 (()=>{
 const $=id=>document.getElementById(id),fmt=n=>new Intl.NumberFormat('fa-IR').format(n);
-const state={rows:[],report:null,selected:null,worker:null,source:'',drafts:[],options:null};
+const state={rows:[],report:null,selected:null,worker:null,source:'',drafts:[],options:null,reviews:new Map()};
 const setStatus=(id,message,kind)=>{const el=$(id);el.textContent=message;el.className=kind?'note '+kind:'note';};
 function setBusy(on){$('generate').disabled=on||!state.rows.length;$('stop').disabled=!on;$('loadLocal').disabled=on;$('bankFile').disabled=on;$('clearBank').disabled=on||!state.rows.length;}
 function openBankDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open('jadval-studio',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('state'))req.result.createObjectStore('state');};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
@@ -19,6 +19,7 @@ function parseRows(payload){
  if(rows.some(x=>!x||typeof x!=='object'||typeof x.answer!=='string'))throw Error('ساختار پاسخ‌ها معتبر نیست.');
  return rows.map(x=>({...x}));
 }
+function resetResults(){state.report=null;state.selected=null;state.options=null;state.reviews.clear();$('resultsPanel').hidden=true;$('selectedPanel').hidden=true;}
 function refreshStats(){
  const summary=JadvalEngineV2Core.inspectBank(state.rows,{minLength:3,maxLength:15});
  $('bankStats').hidden=false;
@@ -33,17 +34,17 @@ function refreshStats(){
  setStatus('bankStatus','بانک در حافظهٔ همین صفحه آماده است: '+fmt(summary.rawCount)+' مدخل، '+fmt(summary.statuses.approved)+' تأیید کامل، '+fmt(summary.statuses.candidate)+' نامزد پیش‌نویس. فایل یا داده‌ای به سرور ارسال نشده است.','good');
 }
 $('loadLocal').onclick=async()=>{
- try{const rows=await loadLocal();if(!rows.length)throw Error('در حافظهٔ مرورگر بانک پیدا نشد. از کارگاه اصلی خروجی JSON بگیر.');state.rows=rows;state.source='IndexedDB محلی';refreshStats();}
+ try{const rows=await loadLocal();if(!rows.length)throw Error('در حافظهٔ مرورگر بانک پیدا نشد. از کارگاه اصلی خروجی JSON بگیر.');state.rows=rows;state.source='IndexedDB محلی';resetResults();refreshStats();}
  catch(e){setStatus('bankStatus',e.message,'warn');}
 };
 $('bankFile').onchange=async e=>{
  const file=e.target.files?.[0];if(!file)return;
- try{if(file.size>50000000)throw Error('فایل بیش از ۵۰ مگابایت است.');const rows=parseRows(JSON.parse(await file.text()));state.rows=rows;state.source='فایل JSON محلی';refreshStats();}
+ try{if(file.size>50000000)throw Error('فایل بیش از ۵۰ مگابایت است.');const rows=parseRows(JSON.parse(await file.text()));state.rows=rows;state.source='فایل JSON محلی';resetResults();refreshStats();}
  catch(err){setStatus('bankStatus','ورود ناموفق: '+err.message,'error');}
  finally{e.target.value='';}
 };
 $('clearBank').onclick=()=>{
- if(state.worker)state.worker.terminate();state.worker=null;state.rows=[];state.report=null;state.selected=null;state.source='';state.options=null;
+ if(state.worker)state.worker.terminate();state.worker=null;state.rows=[];state.report=null;state.selected=null;state.source='';state.options=null;state.reviews.clear();
  $('bankStats').hidden=true;$('resultsPanel').hidden=true;$('selectedPanel').hidden=true;$('generate').disabled=true;$('clearBank').disabled=true;
  setStatus('bankStatus','بانک از حافظهٔ این صفحه پاک شد؛ پایگاه اصلی مرورگر یا فایل تغییر نکرد.');setBusy(false);
 };
@@ -79,18 +80,21 @@ function renderReport(report){
 }
 function selectResult(index){
  state.selected=index;const item=state.report?.results?.[index];if(!item)return;
+ $('showAnswers').checked=false;renderReview(item);
  $('selectedPanel').hidden=false;$('selectedTitle').textContent='جدول منتخب '+fmt(index+1);
  $('selectedMeta').textContent='۱۵×۱۵ · '+fmt(item.audit.slots.length)+' سرنخ · امتیاز تجربه '+fmt(item.experience.score)+'/۱۰۰ · اثرانگشت '+item.fingerprint.slice(0,12);
  document.querySelectorAll('.result-card').forEach((el,i)=>el.classList.toggle('selected',i===index));
  renderSelected(item);
 }
 function renderSelected(item){
- const size=item.mask.length,grid=$('puzzleGrid');grid.style.gridTemplateColumns='repeat('+size+',clamp(20px,2.4vw,31px))';grid.replaceChildren();
+ const size=item.mask.length,grid=$('puzzleGrid');grid.style.gridTemplateColumns='repeat('+(size+1)+',clamp(20px,2.4vw,31px))';grid.replaceChildren();
+ const labels=JadvalReviewV2.gridLabels(item.mask);const axis=value=>{const el=document.createElement('div');el.className='cell axis';el.textContent=value===''?'':fmt(value);grid.append(el);};
+ labels.columns.forEach(axis);axis('');
  const show=$('showAnswers').checked;
  for(let r=0;r<size;r++)for(let c=0;c<size;c++){
   const cell=document.createElement('div');cell.className=item.mask[r][c]?'cell block':'cell blank';
   if(!item.mask[r][c]&&show)cell.textContent=item.puzzle.grid[r][c]||'';
-  grid.append(cell);
+  grid.append(cell);if(c===size-1)axis(labels.rows[r]);
  }
  const details=item.audit.slots;
  const renderClues=(direction,target)=>{
@@ -115,7 +119,7 @@ $('generate').onclick=()=>{
  const options={mode:$('bankMode').value,count:Number($('count').value),seed,
   maxMasks:Number($('maxMasks').value),totalMs:30000,perMaskMs:6000,limitNodes:140000,
   experienceProfile:$('profile').value,topic:$('topic').value,difficulty:$('difficulty').value};
- state.report=null;state.selected=null;state.options=options;$('resultsPanel').hidden=true;$('selectedPanel').hidden=true;
+ state.report=null;state.selected=null;state.reviews.clear();state.options=options;$('resultsPanel').hidden=true;$('selectedPanel').hidden=true;
  setBusy(true);setStatus('generateStatus','موتور در حال ساخت و حل شبکه‌هاست. این فرایند روی Web Worker اجرا می‌شود؛ می‌توانی آن را متوقف کنی.','');
  const worker=new Worker('./engine-v2-worker.js');state.worker=worker;
  worker.onmessage=e=>{
@@ -127,12 +131,21 @@ $('generate').onclick=()=>{
  worker.postMessage({action:'generate',id:String(Date.now()),rows:state.rows,options});
 };
 $('stop').onclick=()=>{if(state.worker){state.worker.terminate();state.worker=null;setBusy(false);setStatus('generateStatus','جست‌وجو به درخواست کاربر متوقف شد.');}};
+function renderReview(item){
+ const model=JadvalReviewV2,current=model.normalize(state.reviews.get(item.fingerprint));
+ const box=$('reviewChecks');box.replaceChildren();
+ const update=()=>{const completed=[...box.querySelectorAll('input:checked')].map(e=>e.value);
+  const review=model.normalize({completed,reviewer:$('reviewer').value,notes:$('reviewNotes').value});
+  state.reviews.set(item.fingerprint,review);$('reviewStatus').textContent=fmt(review.completed.length)+' از '+fmt(model.CHECKS.length)+' بررسی انجام شد؛ مجوز انتشار صادر نشده است.';};
+ for(const c of model.CHECKS){const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.value=c.id;input.checked=current.completed.includes(c.id);input.onchange=update;label.append(input,document.createTextNode(c.label));box.append(label);}
+ $('reviewer').value=current.reviewer;$('reviewNotes').value=current.notes;$('reviewer').oninput=update;$('reviewNotes').oninput=update;update();
+}
 function selectedPayload(){
  if(state.selected===null)throw Error('ابتدا یک جدول را انتخاب کن.');
  const item=state.report.results[state.selected];
  return {schema:'jadval-v2-draft',version:2,createdAt:new Date().toISOString(),source:state.source,
   settings:{profile:state.options?.experienceProfile||$('profile').value,mode:state.options?.mode||$('bankMode').value,seed:state.options?.seed??Number($('seed').value)},
-  publishable:false,editorialApproval:'pending',result:item};
+  publishable:false,editorialApproval:'pending',review:JadvalReviewV2.normalize(state.reviews.get(item.fingerprint)),result:item};
 }
 function download(name,data){
  const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');
@@ -140,6 +153,7 @@ function download(name,data){
 }
 $('downloadDraft').onclick=()=>{try{download('jadval-v2-draft-'+Date.now()+'.json',selectedPayload());}catch(e){setStatus('generateStatus',e.message,'warn');}};
 $('printDraft').onclick=()=>window.print();
+$('downloadReport').onclick=()=>{if(state.report?.reports)download('jadval-v2-report-'+Date.now()+'.json',state.report);else setStatus('generateStatus','گزارش دسته در پیش‌نویس ذخیره‌شده موجود نیست.','warn');};
 function openDraftDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open('jadval-studio-v2-drafts',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('drafts'))req.result.createObjectStore('drafts',{keyPath:'id'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 async function allDrafts(){const db=await openDraftDB();try{return await new Promise((resolve,reject)=>{const tx=db.transaction('drafts','readonly'),req=tx.objectStore('drafts').getAll();req.onsuccess=()=>resolve(req.result||[]);req.onerror=()=>reject(req.error);});}finally{db.close();}}
 async function saveDraft(){
@@ -155,7 +169,7 @@ async function refreshDrafts(){
   const row=document.createElement('div');row.className='saved-row';
   const info=document.createElement('span');info.textContent=new Date(d.createdAt).toLocaleString('fa-IR')+' · '+d.result.mask.length+'×'+d.result.mask.length+' · '+d.result.fingerprint.slice(0,10);
   const actions=document.createElement('span');
-  const open=document.createElement('button');open.textContent='بازکردن';open.onclick=()=>{state.report={results:[d.result]};state.selected=0;state.options=d.settings||null;state.source=d.source||'پیش‌نویس محلی';$('resultsPanel').hidden=true;$('selectedPanel').hidden=false;$('selectedTitle').textContent='پیش‌نویس ذخیره‌شده';$('selectedMeta').textContent='ذخیره محلی · نیازمند بازبینی';renderSelected(d.result);};
+  const open=document.createElement('button');open.textContent='بازکردن';open.onclick=()=>{state.report={results:[d.result]};state.selected=0;state.options=d.settings||null;state.reviews.set(d.result.fingerprint,JadvalReviewV2.normalize(d.review));$('showAnswers').checked=false;renderReview(d.result);$('resultsPanel').hidden=true;$('selectedPanel').hidden=false;$('selectedTitle').textContent='پیش‌نویس ذخیره‌شده';$('selectedMeta').textContent='ذخیره محلی · نیازمند بازبینی';renderSelected(d.result);};
   const exportBtn=document.createElement('button');exportBtn.textContent='خروجی';exportBtn.onclick=()=>download('jadval-saved-'+d.id+'.json',d);
   actions.append(open,exportBtn);row.append(info,actions);box.append(row);
  });
