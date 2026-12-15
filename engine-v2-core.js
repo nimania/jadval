@@ -287,7 +287,7 @@
     const lengthCounts = {};
     for (const slot of slots) lengthCounts[slot.length] = (lengthCounts[slot.length] || 0) + 1;
     const shortSlots = slots.filter(slot => slot.length < opts.minLength);
-    const missingLengths = [...new Set(slots.filter(slot => !availableLengths.has(slot.length).map(slot => slot.length))].sort((a, b) => a - b);
+    const missingLengths = [...new Set(slots.filter(slot => !availableLengths.has(slot.length)).map(slot => slot.length))].sort((a, b) => a - b);
     return {
       size: normalizedMask.length,
       slotCount: slots.length,
