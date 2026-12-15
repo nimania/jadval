@@ -223,6 +223,13 @@
         !mask.every(row => Array.isArray(row) && row.length === mask.length)) {
       throw new Error('mask must be a non-empty square matrix');
     }
+    for (const row of mask) {
+      for (const cell of row) {
+        if (![true, false, '#', '.', 1, 0].includes(cell)) {
+          throw new Error('mask cells must be booleans, #, ., 1 or 0');
+        }
+      }
+    }
     return mask.map(row => row.map(cell => cell === true || cell === '#' || cell === 1));
   }
 
