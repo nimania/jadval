@@ -1,0 +1,16 @@
+const A=require('node:assert/strict'),F=require('../clue-factory-v2.js'),C=require('../engine-v2-core.js');
+const rows=[{id:'raw1',answer:'بار'},{id:'raw2',answer:'بهار'},{id:'raw3',answer:'بار'},{id:'pending',answer:'شیراز',clue:'مرکز استان فارس'}];
+const p=F.plan(rows,{reports:[{deficits:[{length:3,required:40}]}]},{limit:4});
+A.equal(p.publishable,false);A.equal(p.bins[0].target,320);A.equal(p.queue.length,2);
+A.equal(p.reviewQueue.length,1);A.equal(p.bins.find(x=>x.length===3).rawWords,1);
+const proposal={answer:'بار',clue:'محموله‌ای که حمل می‌شود',category:'زبان',difficulty:'easy',sourceCitation:'فرهنگ آزمایشی، مدخل بار',license:'author-original',evidenceNote:'نمونهٔ مصنوعی برای آزمون کنترل صف',reviewed:true,evidenceVerified:true,reviewer:'x'};
+const s=F.stage(rows,[proposal,proposal,{...proposal,answer:'بهار'},{...proposal,answer:'نوشتن',sourceCitation:''},{...proposal,answer:'بهار',clue:'بهار'}]);
+A.equal(s.staged.length,1);A.equal(s.rejected.length,4);A.equal(s.staged[0].reviewed,false);A.equal(s.staged[0].evidenceVerified,false);
+A.equal(s.staged[0].sourceRecordId,'raw1');A.equal(s.staged[0].publishable,false);
+A.equal(C.classifyRecord(s.staged[0]).status,'candidate');
+A(s.rejected.some(x=>x.reasons.includes('duplicate-pair')));
+A(s.rejected.some(x=>x.reasons.includes('ambiguous-shared-clue')));
+A(s.rejected.some(x=>x.reasons.includes('missing-source')));
+A(s.rejected.some(x=>x.reasons.includes('answer-as-clue')));
+A.equal(F.stage(rows,[{...proposal,answer:'شیراز',clue:'مرکز استان فارس.'}]).staged.length,0);
+console.log('Clue factory: shortage feedback, deduplication, source gate, and mandatory editorial review passed.');

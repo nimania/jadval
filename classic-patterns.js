@@ -202,5 +202,7 @@ function assess(mask,bank){
  const scarce=[...new Set(segments.map(s=>s.length).filter(len=>(frequency.get(len)||0)>0&&(frequency.get(len)||0)<15))].sort((a,b)=>a-b);
  return {blackCells:mask.flat().filter(Boolean).length,slots:segments.length,missingLengths:missing,scarceLengths:scarce,longestRequired:Math.max(...segments.map(s=>s.length)),score:evaluate(mask,frequency,12)};
 }
-window.JadvalClassic={build,valid,referenceMask,adaptedMask,templates:TEMPLATES,templateMask,slots:runs,assess};
+const api={build,valid,referenceMask,adaptedMask,templates:TEMPLATES,templateMask,slots:runs,assess};
+if(typeof module==='object'&&module.exports)module.exports=api;
+else if(typeof window!=='undefined')window.JadvalClassic=api;else globalThis.JadvalClassic=api;
 })();

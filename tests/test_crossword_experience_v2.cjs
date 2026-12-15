@@ -1,0 +1,17 @@
+const A=require('node:assert/strict'),C=require('../engine-v2-core.js'),X=require('../crossword-experience-v2.js');
+const mask=Array.from({length:5},()=>Array(5).fill(false));
+const slots=C.extractSlots(mask);
+const audit=fn=>({passed:true,slots:slots.map((s,i)=>({id:s.id,difficulty:fn(s,i)}))});
+const all=X.evaluate(mask,audit(()=> 'easy'),'relaxed');
+A.equal(all.simulatedSlotCoverage,100);A.equal(all.zoneCoverage,100);A.equal(all.waves.length,1);
+const mixed=X.evaluate(mask,audit((s,i)=>i<2?'easy':s.direction==='down'?'medium':'hard'));
+A.equal(mixed.waves[0].coverage,40);A.equal(mixed.waves[1].coverage,100);A.equal(mixed.simulatedSlotCoverage,100);
+const stalled=X.evaluate(mask,audit((s,i)=>i===0?'easy':'hard'));
+A.equal(stalled.simulatedSlotCoverage,10);A.equal(stalled.unresolved.length,9);A(stalled.warnings.includes('simulated-stall'));A(stalled.suggestions.length>0);
+const unknown=X.evaluate(mask,audit(()=> ''));
+A.equal(unknown.difficultyCoverage,0);A.equal(unknown.simulatedSlotCoverage,0);A(unknown.warnings.includes('no-easy-entry'));A(unknown.warnings.includes('difficulty-metadata-missing'));
+A.equal(unknown.publishable,false);A.equal(unknown.humanValidated,false);
+A.throws(()=>X.evaluate(mask,{passed:false,slots:[]}));
+A.throws(()=>X.evaluate(mask,audit(()=> 'easy'),'nope'));
+A.throws(()=>X.evaluate(mask,{passed:true,slots:[]}));
+console.log('CXE: anchor coverage, hypothetical waves, stalled clusters, unknown labels and review gate passed.');

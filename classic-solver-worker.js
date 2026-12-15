@@ -184,7 +184,7 @@ function solve(mask,entries,{limitMs=9000,limitNodes=140000,seed=0}={}){
      next[i]=narrowed;
      for(const [pi,other,qo] of slots[i].cross)
       if(other!==j&&!assigned[other])queue.push([other,i,qo,pi]);
-     if(head>40000){consistent=false;break;}
+     if(head>40000){stop=true;consistent=false;break;}
     }
    }
    if(consistent&&recurse(next,depth+1))return true;
@@ -239,6 +239,7 @@ function tryMasks(masks,entries,opts={}){
  return {status:'unsolved',reports};
 }
 root.JadvalWorkerEngine={solve,tryMasks,slotsFor,inspect};
+if(typeof module==='object'&&module.exports)module.exports=root.JadvalWorkerEngine;
 if(typeof root.addEventListener==='function'&&typeof root.postMessage==='function'){
  root.addEventListener('message',event=>{
   const data=event.data||{};

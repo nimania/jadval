@@ -2,7 +2,7 @@ name: Publish Jadval Studio UI
 on:
   push:
     branches: [main]
-    paths: [sheets-studio.html, clue-in-cell.html, clue-in-cell.js, clue-editor.js, clue-bank-lookup.js, clue-auto-generator.js, clue-auto-worker.js, clue-auto-ui.js, index.html, demo-generator.js, sparse-generator.js, mosaic-generator.js, classic-patterns.js, classic-preview.js, bank-tools.js, classic-solver-worker.js, verified-sample-15.js, firebase-config.js, cloud-bridge.js, cloud-safety.js, local-backup.js, publish.js, quality-gate.js, bank-readiness.js, metrics.js, bank-metrics.js, bank-migration-stage.js, studio-novelty.js, .github/workflows/pages.yml]
+    paths: [studio-v2.html, studio-v2.js, engine-v2-worker.js, engine-v2-core.js, engine-v2-generator.js, crossword-experience-v2.js, sheets-studio.html, clue-in-cell.html, clue-in-cell.js, clue-editor.js, clue-bank-lookup.js, clue-auto-generator.js, clue-auto-worker.js, clue-auto-ui.js, index.html, demo-generator.js, sparse-generator.js, mosaic-generator.js, classic-patterns.js, classic-preview.js, bank-tools.js, classic-solver-worker.js, verified-sample-15.js, firebase-config.js, cloud-bridge.js, cloud-safety.js, local-backup.js, publish.js, quality-gate.js, bank-readiness.js, metrics.js, bank-metrics.js, bank-migration-stage.js, studio-novelty.js, .github/workflows/pages.yml]
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,6 +24,12 @@ jobs:
         run: |
           mkdir -p public
           cp index.html public/index.html
+          cp studio-v2.html public/studio-v2.html
+          cp studio-v2.js public/studio-v2.js
+          cp engine-v2-worker.js public/engine-v2-worker.js
+          cp engine-v2-core.js public/engine-v2-core.js
+          cp engine-v2-generator.js public/engine-v2-generator.js
+          cp crossword-experience-v2.js public/crossword-experience-v2.js
           cp sheets-studio.html public/sheets-studio.html
           cp clue-in-cell.html public/clue-in-cell.html
           cp clue-in-cell.js public/clue-in-cell.js
