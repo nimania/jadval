@@ -2,9 +2,9 @@
 'use strict';
 (()=>{
 const $=id=>document.getElementById(id),fmt=n=>new Intl.NumberFormat('fa-IR').format(n);
-const state={rows:[],report:null,selected:null,worker:null,source:'',drafts:[]};
+const state={rows:[],report:null,selected:null,worker:null,source:'',drafts:[],options:null};
 const setStatus=(id,message,kind)=>{const el=$(id);el.textContent=message;el.className=kind?'note '+kind:'note';};
-function setBusy(on){$('generate').disabled=on||!state.rows.length;$('stop').disabled=!on;$('loadLocal').disabled=on;}
+function setBusy(on){$('generate').disabled=on||!state.rows.length;$('stop').disabled=!on;$('loadLocal').disabled=on;$('bankFile').disabled=on;$('clearBank').disabled=on||!state.rows.length;}
 function openBankDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open('jadval-studio',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('state'))req.result.createObjectStore('state');};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 async function loadLocal(){
  const db=await openBankDB();try{return await new Promise((resolve,reject)=>{
@@ -43,7 +43,7 @@ $('bankFile').onchange=async e=>{
  finally{e.target.value='';}
 };
 $('clearBank').onclick=()=>{
- if(state.worker)state.worker.terminate();state.worker=null;state.rows=[];state.report=null;state.selected=null;state.source='';
+ if(state.worker)state.worker.terminate();state.worker=null;state.rows=[];state.report=null;state.selected=null;state.source='';state.options=null;
  $('bankStats').hidden=true;$('resultsPanel').hidden=true;$('selectedPanel').hidden=true;$('generate').disabled=true;$('clearBank').disabled=true;
  setStatus('bankStatus','بانک از حافظهٔ این صفحه پاک شد؛ پایگاه اصلی مرورگر یا فایل تغییر نکرد.');setBusy(false);
 };
@@ -115,7 +115,7 @@ $('generate').onclick=()=>{
  const options={mode:$('bankMode').value,count:Number($('count').value),seed,
   maxMasks:Number($('maxMasks').value),totalMs:30000,perMaskMs:6000,limitNodes:140000,
   experienceProfile:$('profile').value,topic:$('topic').value,difficulty:$('difficulty').value};
- state.report=null;state.selected=null;$('resultsPanel').hidden=true;$('selectedPanel').hidden=true;
+ state.report=null;state.selected=null;state.options=options;$('resultsPanel').hidden=true;$('selectedPanel').hidden=true;
  setBusy(true);setStatus('generateStatus','موتور در حال ساخت و حل شبکه‌هاست. این فرایند روی Web Worker اجرا می‌شود؛ می‌توانی آن را متوقف کنی.','');
  const worker=new Worker('./engine-v2-worker.js');state.worker=worker;
  worker.onmessage=e=>{
@@ -131,7 +131,7 @@ function selectedPayload(){
  if(state.selected===null)throw Error('ابتدا یک جدول را انتخاب کن.');
  const item=state.report.results[state.selected];
  return {schema:'jadval-v2-draft',version:2,createdAt:new Date().toISOString(),source:state.source,
-  settings:{profile:$('profile').value,mode:$('bankMode').value,seed:Number($('seed').value)},
+  settings:{profile:state.options?.experienceProfile||$('profile').value,mode:state.options?.mode||$('bankMode').value,seed:state.options?.seed??Number($('seed').value)},
   publishable:false,editorialApproval:'pending',result:item};
 }
 function download(name,data){
@@ -155,7 +155,7 @@ async function refreshDrafts(){
   const row=document.createElement('div');row.className='saved-row';
   const info=document.createElement('span');info.textContent=new Date(d.createdAt).toLocaleString('fa-IR')+' · '+d.result.mask.length+'×'+d.result.mask.length+' · '+d.result.fingerprint.slice(0,10);
   const actions=document.createElement('span');
-  const open=document.createElement('button');open.textContent='بازکردن';open.onclick=()=>{state.report={results:[d.result]};state.selected=0;$('resultsPanel').hidden=true;$('selectedPanel').hidden=false;$('selectedTitle').textContent='پیش‌نویس ذخیره‌شده';$('selectedMeta').textContent='ذخیره محلی · نیازمند بازبینی';renderSelected(d.result);};
+  const open=document.createElement('button');open.textContent='بازکردن';open.onclick=()=>{state.report={results:[d.result]};state.selected=0;state.options=d.settings||null;state.source=d.source||'پیش‌نویس محلی';$('resultsPanel').hidden=true;$('selectedPanel').hidden=false;$('selectedTitle').textContent='پیش‌نویس ذخیره‌شده';$('selectedMeta').textContent='ذخیره محلی · نیازمند بازبینی';renderSelected(d.result);};
   const exportBtn=document.createElement('button');exportBtn.textContent='خروجی';exportBtn.onclick=()=>download('jadval-saved-'+d.id+'.json',d);
   actions.append(open,exportBtn);row.append(info,actions);box.append(row);
  });
