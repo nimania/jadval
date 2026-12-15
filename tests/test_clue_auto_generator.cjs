@@ -38,5 +38,5 @@ for(const variant of ['horizontal','vertical']){
  console.log('Auto clue '+variant+':',JSON.stringify({entries:report.stats.entries,letters:report.stats.letter,empty:report.stats.empty,crossings:report.stats.crossings,publishable:report.publishable}));
 }
 assert.throws(()=>auto.run(source,'unknown'),/قالب/);
-assert.throws(()=>auto.run([],'vertical'),/کافی/);
+assert.throws(()=>auto.run([],'vertical'),/دست‌کم ۲۰۰/);
 console.log('Automated wordbank-only generation, credible intersection, distinct answers and safe editorial output passed.');
